@@ -4083,10 +4083,54 @@ let venueLayerGroup = null;
 let airportLayerGroup = null;
 let markerById = {};
 let lastFilteredForMap = [];
+let mapPopupCloseTimer = null;
+let pinnedMapPopupMarker = null;
+
+function bindHoverPopup(marker, opts = {}) {
+  let openedAt = 0;
+  const cancelClose = () => {
+    if (mapPopupCloseTimer) { clearTimeout(mapPopupCloseTimer); mapPopupCloseTimer = null; }
+  };
+  const scheduleClose = () => {
+    if (pinnedMapPopupMarker === marker) return;
+    if (Date.now() - openedAt < 380) return;
+    cancelClose();
+    mapPopupCloseTimer = setTimeout(() => {
+      if (pinnedMapPopupMarker !== marker) marker.closePopup();
+    }, 280);
+  };
+  marker.on("mouseover", () => {
+    cancelClose();
+    if (pinnedMapPopupMarker && pinnedMapPopupMarker !== marker) {
+      pinnedMapPopupMarker = null;
+    }
+    openedAt = Date.now();
+    marker.openPopup();
+  });
+  marker.on("mouseout", scheduleClose);
+  marker.on("popupopen", e => {
+    const el = e.popup && e.popup.getElement ? e.popup.getElement() : null;
+    if (el && !el.dataset.hoverBound) {
+      el.dataset.hoverBound = "1";
+      el.addEventListener("mouseenter", cancelClose);
+      el.addEventListener("mouseleave", scheduleClose);
+    }
+  });
+  marker.on("popupclose", () => {
+    if (pinnedMapPopupMarker === marker) pinnedMapPopupMarker = null;
+  });
+  marker.on("click", () => {
+    cancelClose();
+    pinnedMapPopupMarker = marker;
+    marker.openPopup();
+    if (opts.onClick) opts.onClick();
+  });
+}
 
 function initMapIfNeeded() {
   if (leafletMap || typeof L === "undefined") return;
   leafletMap = L.map("venueMap", { zoomControl: true }).setView([38.865, -77.21], 10);
+  leafletMap.on("click", () => { pinnedMapPopupMarker = null; });
   venueLayerGroup = L.layerGroup().addTo(leafletMap);
   airportLayerGroup = L.layerGroup().addTo(leafletMap);
   updateMapBasemap();
@@ -4097,9 +4141,10 @@ function initMapIfNeeded() {
       iconSize: [52, 22],
       iconAnchor: [26, 11]
     });
-    L.marker([ap.lat, ap.lng], { icon, zIndexOffset: 500 })
-      .bindPopup(`<div class="map-pop-body"><h4 class="map-pop-title">✈ ${esc(ap.name)}</h4><div class="map-pop-addr">${esc(ap.address)}</div><a class="map-pop-btn primary" style="margin-top:4px;" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ap.name)}" target="_blank" rel="noopener noreferrer">Open in Google Maps ↗</a></div>`)
+    const apMarker = L.marker([ap.lat, ap.lng], { icon, zIndexOffset: 500 })
+      .bindPopup(`<div class="map-pop-body"><h4 class="map-pop-title">✈ ${esc(ap.name)}</h4><div class="map-pop-addr">${esc(ap.address)}</div><a class="map-pop-btn primary" style="margin-top:4px;" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ap.name)}" target="_blank" rel="noopener noreferrer">Open in Google Maps ↗</a></div>`, { autoPan: true, autoPanPadding: [14, 14] })
       .addTo(airportLayerGroup);
+    bindHoverPopup(apMarker);
   });
 }
 
@@ -4159,14 +4204,15 @@ function syncMapPins(list) {
       fillColor,
       fillOpacity: 0.94
     });
-    marker.bindTooltip(`${v.name} (${v.capTag})`, { direction: "top", offset: [0, -6] });
-    marker.bindPopup(() => buildMapPopupHtml(v), { maxWidth: 280 });
-    marker.on("click", () => {
-      const card = document.querySelector(`[data-card-id="${v.id}"]`);
-      if (card && ui.mapMode === "split") {
-        document.querySelectorAll(".card.map-highlight").forEach(c => c.classList.remove("map-highlight"));
-        card.classList.add("map-highlight");
-        setTimeout(() => card.classList.remove("map-highlight"), 2600);
+    marker.bindPopup(() => buildMapPopupHtml(v), { maxWidth: 280, autoPan: true, autoPanPadding: [14, 14] });
+    bindHoverPopup(marker, {
+      onClick: () => {
+        const card = document.querySelector(`[data-card-id="${v.id}"]`);
+        if (card && ui.mapMode === "split") {
+          document.querySelectorAll(".card.map-highlight").forEach(c => c.classList.remove("map-highlight"));
+          card.classList.add("map-highlight");
+          setTimeout(() => card.classList.remove("map-highlight"), 2600);
+        }
       }
     });
     marker.addTo(venueLayerGroup);
