@@ -1241,6 +1241,14 @@
   }
   .modal-dialog.narrow { max-width: 540px; }
   .modal-dialog.medium { max-width: 640px; }
+  :is(#lightbox, #notesModal, #contactModal) .modal-dialog { overflow: hidden; }
+  :is(#lightbox, #notesModal, #contactModal) .modal-header { flex: 0 0 auto; }
+  :is(#notesModal, #contactModal) .modal-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
   .modal-header {
     display: flex;
     align-items: flex-start;
@@ -1274,14 +1282,58 @@
   .modal-close:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
   .modal-body { padding: 20px 22px 22px; display: flex; flex-direction: column; gap: 16px; }
   .modal-footer {
-    padding: 12px 16px 14px 16px;
+    flex: 0 0 auto;
+    padding: 10px 12px;
     border-top: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .venue-modal-nav {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
-    font-size: 12.5px;
+    gap: 8px 12px;
+  }
+  .venue-nav-views, .venue-nav-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    min-width: 0;
+    gap: 4px;
+  }
+  .venue-nav-views {
+    padding: 3px;
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    background: var(--surface-2);
+  }
+  .venue-nav-actions { margin-left: auto; }
+  .venue-modal-nav .sub-btn, .venue-modal-nav .visit-btn {
+    height: auto;
+    min-height: 34px;
+    padding: 6px 9px;
+    font-size: 12px;
+    white-space: normal;
+    line-height: 1.2;
+  }
+  .venue-nav-views .sub-btn { background: transparent; border-color: transparent; }
+  .venue-nav-views .sub-btn:hover { color: var(--accent); }
+  .venue-nav-views .sub-btn.active {
+    background: var(--surface);
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+  .venue-modal-nav .count-badge[hidden] { display: none; }
+  .venue-nav-actions .is-saved, .venue-nav-actions .is-saved:hover {
+    background: var(--no-bg);
+    border-color: var(--no-border);
+    color: var(--no-ink);
+  }
+  @media (max-width: 480px) {
+    .modal-footer { padding: 8px; }
+    .venue-modal-nav { gap: 6px; }
+    .venue-nav-views, .venue-nav-actions { width: 100%; justify-content: center; }
+    .venue-modal-nav .sub-btn, .venue-modal-nav .visit-btn { min-height: 38px; padding-inline: 6px; }
   }
 
   /* Lightbox */
@@ -1562,8 +1614,6 @@
   /* Contact Info Modal */
   .cm-sub-line { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 7px; }
   .cm-sub-line .sep { opacity: 0.45; }
-  .cm-maps-link { color: var(--accent); font-weight: 600; text-decoration: none; white-space: nowrap; }
-  .cm-maps-link:hover { text-decoration: underline; text-underline-offset: 2px; }
   .cm-list {
     display: flex;
     flex-direction: column;
@@ -1706,6 +1756,15 @@
     visibility: visible;
     pointer-events: auto;
   }
+  body:has(.modal.open .venue-modal-nav) .toast {
+    top: max(8px, env(safe-area-inset-top));
+    bottom: auto;
+    max-width: calc(100% - 72px);
+    transform: translate(-50%, -20px);
+    pointer-events: none;
+  }
+  body:has(.modal.open .venue-modal-nav) .toast.show { transform: translate(-50%, 0); }
+  body:has(.modal.open .venue-modal-nav) .toast.show .toast-btn { pointer-events: auto; }
   .toast-btn {
     appearance: none;
     border: 1px solid rgba(255,255,255,0.3);
@@ -1874,7 +1933,7 @@
 
   /* ==================== LIGHTBOX: PHOTOS LEFT, DETAILS RIGHT ==================== */
   #lightbox .modal-dialog { max-width: 1140px; max-height: 92%; }
-  .lb-body { display: flex; flex-direction: column; min-height: 0; }
+  .lb-body { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow-y: auto; }
   .lb-main { display: flex; flex-direction: column; min-width: 0; }
   .lb-stage .lb-bg {
     position: absolute;
@@ -1891,15 +1950,6 @@
   .lb-stage #lbImg { position: absolute; inset: 0; z-index: 1; }
   .lb-caption > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .lb-caption > strong { flex: 0 0 auto; }
-  .lb-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 7px;
-    padding: 12px 16px 14px;
-    border-top: 1px solid var(--border);
-  }
   .lb-details {
     padding: 2px 20px 20px;
     border-top: 1px solid var(--border);
@@ -1907,16 +1957,16 @@
     min-width: 0;
   }
   @media (min-width: 880px) {
-    #lightbox .modal-dialog { height: 92%; overflow: hidden; }
+    #lightbox .modal-dialog { height: 92%; }
     .lb-body {
-      flex: 1 1 auto;
       display: grid;
       grid-template-columns: minmax(0, 1.38fr) minmax(320px, 1fr);
       grid-template-rows: minmax(0, 1fr);
+      overflow: hidden;
     }
     .lb-main { min-height: 0; overflow-y: auto; }
     .lb-main .lb-stage { flex: 1 1 auto; aspect-ratio: auto; min-height: 240px; }
-    .lb-main .lb-caption, .lb-main .lb-thumbs, .lb-main .lb-actions { flex: 0 0 auto; }
+    .lb-main .lb-caption, .lb-main .lb-thumbs { flex: 0 0 auto; }
     .lb-details {
       border-top: 0;
       border-left: 1px solid var(--border);
@@ -2021,7 +2071,6 @@
   .lbd-link:hover { text-decoration: underline; }
   .lbd-desc { margin: 0 0 10px; font-size: 12.5px; line-height: 1.5; color: var(--ink-muted); }
   .lbd-tags { display: flex; flex-wrap: wrap; gap: 5px; }
-  .lbd-btns { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
   @media (max-width: 420px) {
     .lbd-row { grid-template-columns: 1fr; gap: 1px; }
     .lb-details { padding: 2px 14px 16px; }
@@ -2182,16 +2231,10 @@
           <strong id="lbCounter"></strong>
         </div>
         <div class="lb-thumbs" id="lbThumbs"></div>
-        <div class="lb-actions">
-          <button type="button" class="sub-btn" id="lbNotesBtn"><svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8"/><path d="M8 13h5"/></svg><span>Notes &amp; Outreach</span></button>
-          <button type="button" class="sub-btn" id="lbContactBtn"><svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10.5" r="2.2"/><path d="M5.8 16c.6-1.5 1.8-2.3 3.2-2.3s2.6.8 3.2 2.3"/><path d="M15 9.5h3.5"/><path d="M15 13.5h3.5"/></svg><span>Contact</span></button>
-          <button type="button" class="sub-btn" id="lbHideBtn">✕ Hide</button>
-          <button type="button" class="sub-btn" id="lbSaveBtn">♡ Save</button>
-          <a id="lbVisitLink" class="visit-btn compact" href="#" target="_blank" rel="noopener noreferrer">Visit Website ↗</a>
-        </div>
       </div>
       <aside class="lb-details" id="lbDetails" aria-label="Venue details"></aside>
     </div>
+    <div class="modal-footer"></div>
   </div>
 </div>
 
@@ -2216,7 +2259,7 @@
 </div>
 
 <!-- Venue Notes & Outreach Modal -->
-<div class="modal" id="notesModal" role="dialog" aria-modal="true">
+<div class="modal" id="notesModal" role="dialog" aria-modal="true" aria-labelledby="notesModalTitle">
   <div class="modal-dialog medium">
     <div class="modal-header">
       <div>
@@ -2382,6 +2425,7 @@
         <div class="notes-list" id="notesList"></div>
       </section>
     </div>
+    <div class="modal-footer"></div>
   </div>
 </div>
 
@@ -2410,10 +2454,7 @@
       </section>
       <section class="cm-callout" id="contactNoteBox"></section>
     </div>
-    <div class="modal-footer">
-      <button type="button" class="sub-btn" id="contactLogBtn"><svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8"/><path d="M8 13h5"/></svg><span>Log Call / Open Notes &amp; Outreach</span></button>
-      <a class="visit-btn compact" id="contactVisitLink" href="#" target="_blank" rel="noopener noreferrer">Visit Official Website ↗</a>
-    </div>
+    <div class="modal-footer"></div>
   </div>
 </div>
 
@@ -2662,11 +2703,23 @@ function scheduleCallSheetSave() {
   clearTimeout(csTimer);
   csTimer = setTimeout(() => { csTimer = null; commitCallSheet(); }, 450);
 }
-function flushCallSheet() {
-  if (!csTimer) return;
+function flushCallSheet(afterSave) {
   clearTimeout(csTimer);
   csTimer = null;
-  if (store.activeUser) persistCallSheet();
+  if (!csVid || !csDraft) return true;
+  readCallSheetInputs();
+  if (callSheetFieldsEqual(getCallSheet(csVid), csDraft)) return true;
+  if (store.activeUser) {
+    persistCallSheet();
+    return true;
+  }
+  const vid = csVid;
+  requireUser("fill in the call checklist", () => {
+    if (csVid !== vid) return;
+    persistCallSheet();
+    afterSave();
+  });
+  return false;
 }
 function closeCallSheet() {
   clearTimeout(csTimer);
@@ -2728,7 +2781,7 @@ function syncCallSheetAfterStatusSave(snap) {
     if (e.target.matches("[data-cs-field]")) scheduleCallSheetSave();
   });
   box.addEventListener("change", e => {
-    if (!e.target.matches("[data-cs-field]")) return;
+    if (!e.target.matches("[data-cs-field]") || !store.activeUser) return;
     clearTimeout(csTimer);
     csTimer = null;
     commitCallSheet();
@@ -2868,11 +2921,7 @@ function renderLbDetails(vid) {
   if (v.eventsEmail) s7.push(lbdRow("Email", `<a class="lbd-link" href="mailto:${esc(v.eventsEmail)}">${esc(v.eventsEmail)}</a>`));
   const outLabel = out && out.status && OUTREACH_LABELS[out.status] ? OUTREACH_LABELS[out.status] : "";
   if (outLabel) s7.push(lbdRow("Outreach", esc(outLabel)));
-  const btns = `<div class="lbd-btns">
-      <button type="button" class="sub-btn" data-lbd-action="contact">${CONTACT_ICON}<span>Open Contact Info</span></button>
-      <button type="button" class="sub-btn" data-lbd-action="notes">${NOTE_ICON}<span>Edit Call Checklist / Notes</span></button>
-    </div>`;
-  sections.push(lbdSec("phone", "Direct Contact", `<div class="lbd-rows">${s7.join("")}</div>${btns}`));
+  sections.push(lbdSec("phone", "Direct Contact", `<div class="lbd-rows">${s7.join("")}</div>`));
 
   el.innerHTML = sections.join("");
 }
@@ -3069,6 +3118,7 @@ function allFamilySavedIds() {
 }
 
 let pendingAction = null;
+let userModalOpener = null;
 function requireUser(actionLabel, callback) {
   if (store.activeUser) {
     callback();
@@ -3406,7 +3456,6 @@ function toggleSave(vid) {
     store.savedByUser[u] = [...set];
     saveStore();
     renderAll();
-    if (lbVenueId === vid) updateLbActions();
     const v = VENUES.find(x => x.id === vid);
     showToast(wasSaved ? `Removed "${v.name}" from ${u}'s shortlist` : `Saved "${v.name}" to ${u}'s shortlist`);
   });
@@ -3421,7 +3470,6 @@ function toggleHide(vid) {
     else set.add(vid);
     store.hiddenByUser[u] = [...set];
     saveStore();
-    if (!wasHidden && lbVenueId === vid) closeLightbox();
     renderAll();
     const v = VENUES.find(x => x.id === vid);
     if (!wasHidden) {
@@ -3569,6 +3617,7 @@ function renderAll() {
   renderAreaTabs();
   renderVenues();
   syncMapLayout();
+  refreshVenueModalNav();
 }
 
 // ==================== TOP BAR & USER MODALS ====================
@@ -3625,6 +3674,8 @@ document.getElementById("addUserForm").addEventListener("submit", e => {
 });
 
 function openUserModal(subText) {
+  const modal = document.getElementById("userModal");
+  if (!modal.classList.contains("open")) userModalOpener = document.activeElement;
   document.getElementById("userModalSub").textContent = subText || "Select your name to continue.";
   const grid = document.getElementById("pickerGrid");
   grid.innerHTML = store.users.map(u => `
@@ -3633,9 +3684,14 @@ function openUserModal(subText) {
   grid.querySelectorAll("[data-modal-pick]").forEach(btn => {
     btn.addEventListener("click", () => selectUser(btn.dataset.modalPick));
   });
-  document.getElementById("userModal").classList.add("open");
+  modal.classList.add("open");
+  document.getElementById("userModalClose").focus({ preventScroll: true });
 }
-function closeUserModal() { document.getElementById("userModal").classList.remove("open"); }
+function closeUserModal() {
+  document.getElementById("userModal").classList.remove("open");
+  if (userModalOpener?.isConnected) userModalOpener.focus({ preventScroll: true });
+  userModalOpener = null;
+}
 document.getElementById("userModalClose").addEventListener("click", () => { pendingAction = null; closeUserModal(); });
 document.getElementById("userModal").addEventListener("click", e => { if (e.target.id === "userModal") { pendingAction = null; closeUserModal(); } });
 document.getElementById("modalAddUserForm").addEventListener("submit", e => {
@@ -3671,7 +3727,6 @@ document.querySelectorAll(".chip-filter").forEach(btn => {
 });
 
 // ==================== CONTACT INFO MODAL ====================
-let contactVenueId = null;
 const copyResetTimers = new WeakMap();
 
 async function copyText(text, label, btn) {
@@ -3726,15 +3781,12 @@ function copyBtnHtml(value, label, what) {
   return `<button type="button" class="copy-btn" data-copy="${esc(value)}" data-copy-label="${esc(label)}" aria-label="Copy ${esc(what)}">${COPY_ICON}<span class="copy-lbl">Copy</span></button>`;
 }
 
-function openContactModal(vid) {
-  const v = VENUES.find(x => x.id === vid);
-  if (!v) return;
-  contactVenueId = vid;
+function openContactModal(vid) { openVenueModal(vid, "contact"); }
+function renderContactModal(v) {
   document.getElementById("contactModalTitle").textContent = v.name;
   document.getElementById("contactModalSub").innerHTML = `
     <span>${esc(v.neighborhood)}</span><span class="sep">·</span>
-    <span>${esc(v.address)}</span><span class="sep">·</span>
-    <a class="cm-maps-link" href="${esc(v.gmapsUrl)}" target="_blank" rel="noopener noreferrer">Google Maps ↗</a>`;
+    <span>${esc(v.address)}</span>`;
 
   const phoneRows = [];
   if (v.eventsPhone) {
@@ -3786,48 +3838,21 @@ function openContactModal(vid) {
       <p class="cm-callout-text">${esc(v.contactNote)}</p>
       ${statusHtml}
     </div>`;
-
-  document.getElementById("contactVisitLink").href = v.officialUrl;
-  document.getElementById("contactModal").classList.add("open");
-  document.getElementById("contactModalClose").focus({ preventScroll: true });
 }
-function closeContactModal() {
-  document.getElementById("contactModal").classList.remove("open");
-  contactVenueId = null;
-}
-document.getElementById("contactModalClose").addEventListener("click", closeContactModal);
 document.getElementById("contactModal").addEventListener("click", e => {
-  if (e.target.id === "contactModal") { closeContactModal(); return; }
   const cb = e.target.closest("[data-copy]");
   if (cb) copyText(cb.dataset.copy, cb.dataset.copyLabel || "text", cb);
-});
-document.getElementById("contactLogBtn").addEventListener("click", () => {
-  const vid = contactVenueId;
-  closeContactModal();
-  if (vid) openNotesModal(vid);
 });
 
 // ==================== NOTES & OUTREACH MODAL ====================
 let notesVenueId = null;
-function openNotesModal(vid) {
-  const v = VENUES.find(x => x.id === vid);
-  if (!v) return;
-  notesVenueId = vid;
+function openNotesModal(vid) { openVenueModal(vid, "notes"); }
+function renderNotesModal(v) {
+  notesVenueId = v.id;
   document.getElementById("notesModalTitle").textContent = v.name;
-  document.getElementById("notesModalSub").innerHTML = `${esc(v.address)} · ${esc(v.capTag)} · ${esc(v.priceTag)} · <a href="${esc(v.gmapsUrl)}" target="_blank" rel="noopener noreferrer" style="color:var(--accent);font-weight:600;text-decoration:none;">Google Maps ↗</a>`;
+  document.getElementById("notesModalSub").textContent = `${v.address} · ${v.capTag} · ${v.priceTag}`;
   renderNotesModalContent();
-  renderCallSheet(vid);
-  document.getElementById("notesModal").classList.add("open");
-  const nmBody = document.querySelector("#notesModal .modal-dialog");
-  if (nmBody) nmBody.scrollTop = 0;
-}
-function closeNotesModal() {
-  const wasOpen = document.getElementById("notesModal").classList.contains("open");
-  flushCallSheet();
-  document.getElementById("notesModal").classList.remove("open");
-  notesVenueId = null;
-  closeCallSheet();
-  if (wasOpen && consumeCallSheetDirty()) renderAll();
+  renderCallSheet(v.id);
 }
 
 function renderNotesModalContent() {
@@ -3919,9 +3944,6 @@ document.getElementById("addNoteForm").addEventListener("submit", e => {
   });
 });
 
-document.getElementById("notesModalClose").addEventListener("click", closeNotesModal);
-document.getElementById("notesModal").addEventListener("click", e => { if (e.target.id === "notesModal") closeNotesModal(); });
-
 // ==================== SHARE / COMPARE ====================
 document.getElementById("copyShareBtn").addEventListener("click", async () => {
   const payload = {
@@ -3990,19 +4012,6 @@ document.getElementById("compareModal").addEventListener("click", e => { if (e.t
 
 // ==================== LIGHTBOX ====================
 let lbVenueId = null;
-const lbEl = document.getElementById("lightbox");
-
-function updateLbActions() {
-  if (!lbVenueId) return;
-  const s = userSavedSet().has(lbVenueId);
-  const h = userHiddenSet().has(lbVenueId);
-  const sBtn = document.getElementById("lbSaveBtn");
-  sBtn.textContent = s ? "♥ Saved" : "♡ Save";
-  sBtn.style.background = s ? "#e11d48" : "";
-  sBtn.style.color = s ? "#fff" : "";
-  sBtn.style.borderColor = s ? "#e11d48" : "";
-  document.getElementById("lbHideBtn").textContent = h ? "↩ Unhide" : "✕ Hide";
-}
 
 function renderLbPhoto() {
   const v = VENUES.find(x => x.id === lbVenueId);
@@ -4018,15 +4027,12 @@ function renderLbPhoto() {
   updateCardGallery(v.id);
 }
 
-function openLightbox(vid) {
-  const v = VENUES.find(x => x.id === vid);
-  if (!v) return;
-  lbVenueId = vid;
+function openLightbox(vid) { openVenueModal(vid, "gallery"); }
+function renderLightbox(v) {
+  lbVenueId = v.id;
   document.getElementById("lbTitle").textContent = v.name;
   document.getElementById("lbSub").textContent = `${v.neighborhood} · ${v.type === "hotel" ? "All-in-One Hotel + Event Space" : "Standalone Event Center"} · ${v.locTag}`;
-  document.getElementById("lbVisitLink").href = v.officialUrl;
-  renderLbDetails(vid);
-  document.getElementById("lbDetails").scrollTop = 0;
+  renderLbDetails(v.id);
   const thumbs = document.getElementById("lbThumbs");
   thumbs.innerHTML = v.photos.map((ph, i) => `
     <button type="button" class="lb-thumb" data-lb-idx="${i}"><img src="${esc(ph.url)}" alt="${esc(ph.caption)}" referrerpolicy="no-referrer" /></button>
@@ -4035,33 +4041,8 @@ function openLightbox(vid) {
     ui.photoIdx[lbVenueId] = parseInt(b.dataset.lbIdx, 10);
     renderLbPhoto();
   }));
-  updateLbActions();
   renderLbPhoto();
-  lbEl.classList.add("open");
 }
-function closeLightbox() { lbEl.classList.remove("open"); lbVenueId = null; }
-document.getElementById("lbClose").addEventListener("click", closeLightbox);
-lbEl.addEventListener("click", e => { if (e.target === lbEl) closeLightbox(); });
-document.getElementById("lbSaveBtn").addEventListener("click", () => { if (lbVenueId) toggleSave(lbVenueId); });
-document.getElementById("lbHideBtn").addEventListener("click", () => { if (lbVenueId) toggleHide(lbVenueId); });
-document.getElementById("lbNotesBtn").addEventListener("click", () => {
-  const vid = lbVenueId;
-  closeLightbox();
-  if (vid) openNotesModal(vid);
-});
-document.getElementById("lbContactBtn").addEventListener("click", () => {
-  const vid = lbVenueId;
-  closeLightbox();
-  if (vid) openContactModal(vid);
-});
-document.getElementById("lbDetails").addEventListener("click", e => {
-  const btn = e.target.closest("[data-lbd-action]");
-  if (!btn || !lbVenueId) return;
-  const vid = lbVenueId;
-  closeLightbox();
-  if (btn.dataset.lbdAction === "contact") openContactModal(vid);
-  else if (btn.dataset.lbdAction === "notes") openNotesModal(vid);
-});
 document.getElementById("lbPrev").addEventListener("click", () => { if (lbVenueId) { stepGallery(lbVenueId, -1); renderLbPhoto(); } });
 document.getElementById("lbNext").addEventListener("click", () => { if (lbVenueId) { stepGallery(lbVenueId, 1); renderLbPhoto(); } });
 
@@ -4075,6 +4056,107 @@ document.getElementById("lbNext").addEventListener("click", () => { if (lbVenueI
     if (Math.abs(dx) > 40) { stepGallery(lbVenueId, dx < 0 ? 1 : -1); renderLbPhoto(); }
   }, { passive: true });
 })();
+
+// ==================== SHARED VENUE MODALS ====================
+const GALLERY_ICON = '<svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m4 17 5-5 3 3 3-3 5 5"/></svg>';
+const venuePanels = {
+  gallery: { id: "lightbox", label: "Photos & Details", icon: GALLERY_ICON, open: openLightbox, render: renderLightbox },
+  notes: { id: "notesModal", label: "Notes & Outreach", icon: NOTE_ICON, open: openNotesModal, render: renderNotesModal },
+  contact: { id: "contactModal", label: "Contact", icon: CONTACT_ICON, open: openContactModal, render: renderContactModal }
+};
+let activeVenueModal = null;
+let venueModalOpener = null;
+
+function renderVenueModalNav(venueId, activePanel) {
+  const v = VENUES.find(venue => venue.id === venueId);
+  const views = Object.entries(venuePanels).map(([panel, view]) => {
+    const current = panel === activePanel;
+    return `<button type="button" class="sub-btn${current ? " active" : ""}" data-venue-panel="${panel}"${current ? ' aria-current="page"' : ""}>${view.icon}<span>${esc(view.label)}</span>${panel === "notes" ? '<span class="count-badge" data-venue-note-count hidden></span>' : ""}</button>`;
+  }).join("");
+  return `<nav class="venue-modal-nav" aria-label="Venue navigation">
+    <div class="venue-nav-views" role="group" aria-label="Venue views">${views}</div>
+    <div class="venue-nav-actions" role="group" aria-label="Venue actions">
+      <a class="sub-btn" href="${esc(v.gmapsUrl)}" target="_blank" rel="noopener noreferrer">Google Maps ↗</a>
+      <button type="button" class="sub-btn" data-venue-action="hide"></button>
+      <button type="button" class="sub-btn" data-venue-action="save"></button>
+      <a class="visit-btn compact" href="${esc(v.officialUrl)}" target="_blank" rel="noopener noreferrer">Website ↗</a>
+    </div>
+  </nav>`;
+}
+
+function refreshVenueModalNav() {
+  if (!activeVenueModal) return;
+  const { venueId, element } = activeVenueModal;
+  const saved = userSavedSet().has(venueId);
+  const hidden = userHiddenSet().has(venueId);
+  const noteCount = (store.notesByVenue[venueId] || []).length;
+  const saveButton = element.querySelector('[data-venue-action="save"]');
+  const hideButton = element.querySelector('[data-venue-action="hide"]');
+  const badge = element.querySelector("[data-venue-note-count]");
+  saveButton.textContent = saved ? "♥ Saved" : "♡ Save";
+  saveButton.classList.toggle("is-saved", saved);
+  saveButton.setAttribute("aria-pressed", String(saved));
+  hideButton.textContent = hidden ? "↩ Unhide" : "✕ Hide";
+  badge.textContent = noteCount || "";
+  badge.hidden = !noteCount;
+}
+
+function openVenueModal(venueId, panel) {
+  const v = VENUES.find(venue => venue.id === venueId);
+  if (!v || (activeVenueModal?.panel === panel && activeVenueModal.venueId === venueId)) return;
+  const switching = Boolean(activeVenueModal);
+  if (activeVenueModal?.panel === "notes" && !flushCallSheet(() => openVenueModal(venueId, panel))) return;
+  if (switching) hideVenueModal();
+  else venueModalOpener = document.activeElement;
+
+  const view = venuePanels[panel];
+  const element = document.getElementById(view.id);
+  view.render(v);
+  element.querySelector(".modal-footer").innerHTML = renderVenueModalNav(venueId, panel);
+  activeVenueModal = { venueId, panel, element };
+  refreshVenueModalNav();
+  element.classList.add("open");
+  element.querySelectorAll(".modal-body, .lb-body, .lb-main, .lb-details").forEach(body => { body.scrollTop = 0; });
+  element.querySelector(switching ? '[aria-current="page"]' : ".modal-close").focus({ preventScroll: true });
+}
+
+function hideVenueModal() {
+  const { panel, element } = activeVenueModal;
+  element.classList.remove("open");
+  activeVenueModal = null;
+  if (panel === "gallery") lbVenueId = null;
+  if (panel === "notes") {
+    notesVenueId = null;
+    closeCallSheet();
+    if (consumeCallSheetDirty()) renderAll();
+  }
+}
+
+function closeVenueModal() {
+  if (!activeVenueModal || (activeVenueModal.panel === "notes" && !flushCallSheet(closeVenueModal))) return;
+  hideVenueModal();
+  const opener = venueModalOpener?.isConnected && venueModalOpener !== document.body
+    ? venueModalOpener
+    : document.getElementById("topUserBtn");
+  opener.focus({ preventScroll: true });
+  venueModalOpener = null;
+}
+
+Object.values(venuePanels).forEach(view => {
+  const modal = document.getElementById(view.id);
+  modal.querySelector(".modal-close").addEventListener("click", closeVenueModal);
+  modal.addEventListener("click", e => {
+    if (e.target === modal) closeVenueModal();
+  });
+  modal.querySelector(".modal-footer").addEventListener("click", e => {
+    const button = e.target.closest("button");
+    if (!button || activeVenueModal?.element !== modal) return;
+    const { venueId } = activeVenueModal;
+    if (button.dataset.venuePanel) venuePanels[button.dataset.venuePanel].open(venueId);
+    if (button.dataset.venueAction === "save") toggleSave(venueId);
+    if (button.dataset.venueAction === "hide") toggleHide(venueId);
+  });
+});
 
 // ==================== INTERACTIVE MAP (RIGHT-THIRD DOCK + FULL-SCREEN + KML) ====================
 let leafletMap = null;
@@ -4323,16 +4405,27 @@ document.getElementById("mapFitBtn").addEventListener("click", fitMapPins);
 document.getElementById("mapKmlBtn").addEventListener("click", exportKml);
 
 document.addEventListener("keydown", e => {
+  const userModal = document.getElementById("userModal");
+  const userModalOpen = userModal.classList.contains("open");
+  const dialog = userModalOpen ? userModal : activeVenueModal?.element;
+  if (dialog && e.key === "Tab") {
+    const focusable = [...dialog.querySelectorAll('button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled)')]
+      .filter(element => element.getClientRects().length && element.tabIndex >= 0);
+    const first = focusable[0], last = focusable[focusable.length - 1];
+    const focused = document.activeElement;
+    if (first && (!dialog.contains(focused) || (e.shiftKey ? focused === first : focused === last))) {
+      e.preventDefault();
+      (e.shiftKey ? last : first).focus();
+    }
+  }
   if (e.key === "Escape") {
+    if (userModalOpen) { pendingAction = null; closeUserModal(); return; }
+    if (activeVenueModal) { closeVenueModal(); return; }
     if (ui.mapMode === "full") { setMapMode("split", false); return; }
-    closeLightbox();
-    closeUserModal();
-    closeNotesModal();
-    closeContactModal();
     document.getElementById("compareModal").classList.remove("open");
-  } else if (lbVenueId && e.key === "ArrowLeft") {
+  } else if (!userModalOpen && lbVenueId && e.key === "ArrowLeft") {
     document.getElementById("lbPrev").click();
-  } else if (lbVenueId && e.key === "ArrowRight") {
+  } else if (!userModalOpen && lbVenueId && e.key === "ArrowRight") {
     document.getElementById("lbNext").click();
   }
 });
