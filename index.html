@@ -799,8 +799,17 @@
     pointer-events: none;
     z-index: 3;
   }
-  .gallery-badge {
+  .gallery-left-badges {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 5px;
+    max-width: calc(100% - 140px);
+    min-width: 0;
+  }
+  .gallery-badge, .gallery-status-badge {
     pointer-events: auto;
+    max-width: 100%;
     padding: 3px 9px;
     border-radius: 999px;
     font-size: 10.5px;
@@ -809,6 +818,20 @@
     color: #ffffff;
   }
   .gallery-badge.highlight { background: var(--accent); color: var(--accent-fg); }
+  .gallery-status-badge {
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-height: 1.35;
+    background: rgba(23, 42, 68, 0.90);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.24), 0 1px 4px rgba(0, 0, 0, 0.24);
+    backdrop-filter: blur(8px);
+  }
+  .gallery-status-badge.status-green { background: rgba(6, 67, 48, 0.90); }
+  .gallery-status-badge.status-amber { background: rgba(105, 56, 9, 0.90); }
+  .gallery-status-badge.status-red { background: rgba(116, 27, 38, 0.90); }
 
   .gallery-actions-top {
     display: inline-flex;
@@ -948,7 +971,6 @@
     border: 1px solid var(--border);
     color: var(--ink);
   }
-  .family-pill.saved-by { background: rgba(225, 29, 72, 0.11); border-color: rgba(225, 29, 72, 0.35); }
   .family-pill.outreach-active { background: var(--ok-bg); border-color: var(--ok-border); }
   .family-pill.outreach-ruled { background: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.4); }
 
@@ -1835,6 +1857,21 @@
   .cs-pill:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
   .cs-pill.yes.active { background: var(--yes-bg); border-color: var(--yes-border); color: var(--yes-ink); }
   .cs-pill.no.active { background: var(--no-bg); border-color: var(--no-border); color: var(--no-ink); }
+  .cs-av-options { display: flex; flex-wrap: wrap; gap: 6px; }
+  .cs-av-options .cs-pill { padding-inline: 12px; }
+  .cs-av-options [data-val="onsite_extra"].active { background: var(--warn-bg); border-color: var(--warn-border); color: var(--amber-ink); }
+  .cs-av-options [data-val="third_party"].active { background: var(--av-third-party-bg); border-color: var(--av-third-party-border); color: var(--av-third-party-ink); }
+  :root {
+    --av-third-party-bg: rgba(109, 40, 217, 0.10);
+    --av-third-party-border: rgba(109, 40, 217, 0.35);
+    --av-third-party-ink: #6d28d9;
+  }
+  [data-theme="dark"] {
+    --av-third-party-bg: rgba(167, 139, 250, 0.16);
+    --av-third-party-border: rgba(167, 139, 250, 0.5);
+    --av-third-party-ink: #ddd6fe;
+  }
+  .cs-av-note { max-width: 360px; }
   .cs-grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .cs-rate { display: flex; flex-direction: column; gap: 8px; margin-top: 2px; }
   .cs-rate-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
@@ -1878,6 +1915,7 @@
   .family-pill.cs-chip { background: var(--surface-2); }
   .family-pill.cs-chip-ok { background: var(--yes-bg); border-color: var(--yes-border); color: var(--yes-ink); }
   .family-pill.cs-chip-bad { background: var(--no-bg); border-color: var(--no-border); color: var(--no-ink); }
+  .family-pill.cs-av-chip, .lbd-av { min-width: 0; overflow-wrap: anywhere; }
 
   /* Compare: call checklist column */
   #compareModal .modal-dialog { max-width: 1180px; }
@@ -2320,6 +2358,20 @@
           </div>
 
           <div class="cs-group">
+            <div class="cs-group-title" id="csAvTitle">A/V (Audio / Visual)</div>
+            <div class="cs-av-options" role="group" aria-labelledby="csAvTitle">
+              <button type="button" class="cs-pill yes" data-cs-toggle="avOption" data-val="included" aria-pressed="false">Included</button>
+              <button type="button" class="cs-pill" data-cs-toggle="avOption" data-val="onsite_extra" aria-pressed="false">On-Site (Extra $)</button>
+              <button type="button" class="cs-pill" data-cs-toggle="avOption" data-val="third_party" aria-pressed="false">3rd Party OK</button>
+              <button type="button" class="cs-pill no" data-cs-toggle="avOption" data-val="none" aria-pressed="false">No A/V</button>
+            </div>
+            <div class="field-group cs-av-note">
+              <label for="csAvNote">A/V Cost / Notes</label>
+              <input type="text" id="csAvNote" data-cs-field="avNote" placeholder="e.g. $1,200 screen+mic or Bring own" autocomplete="off" />
+            </div>
+          </div>
+
+          <div class="cs-group">
             <div class="cs-group-title">Parking <span class="cs-sub">Quoted on call</span></div>
             <div class="cs-hint cs-hint-block" id="csParkingHint"></div>
             <div class="cs-grid2">
@@ -2346,8 +2398,11 @@
             <label for="outreachStatus">Contact status</label>
             <select id="outreachStatus">
               <option value="not_contacted">Not Contacted Yet</option>
-              <option value="reached_out">📞 Reached Out</option>
+              <option value="called_answered">📞 Called — Answered</option>
+              <option value="called_voicemail">📥 Reached Out — Voicemail</option>
+              <option value="no_response">🔕 Reached Out — No Response</option>
               <option value="waiting_quote">⏳ Waiting on Quote</option>
+              <option value="called_no_quote">💬 Reached Out — No Quote</option>
               <option value="quote_received">✅ Quote Received</option>
               <option value="tour_scheduled">🗓 Tour Scheduled</option>
               <option value="ruled_out">🚫 Ruled Out</option>
@@ -2440,12 +2495,15 @@ const AIRPORTS = [{"id": "airport-dca", "code": "DCA", "name": "Reagan National 
 
 // ==================== LIVE CALL CHECKLIST (store.outreachByVenue[vid].callSheet) ====================
 const CS_TOGGLE_KEYS = ["dateAvailable", "outsideCatering", "breakfastIncluded"];
-const CS_TEXT_KEYS = ["dinnerSeats", "theaterSeats", "foodPrice", "eventPrice", "roomRateExact", "roomRateMin", "roomRateMax", "parkingRate", "parkingSpaces"];
+const CS_AV_LABELS = {
+  included: "Included", onsite_extra: "On-Site", third_party: "3rd Party OK", none: "No A/V"
+};
+const CS_TEXT_KEYS = ["dinnerSeats", "theaterSeats", "foodPrice", "eventPrice", "roomRateExact", "roomRateMin", "roomRateMax", "parkingRate", "parkingSpaces", "avNote"];
 const CS_INPUT_IDS = {
   dinnerSeats: "csDinnerSeats", theaterSeats: "csTheaterSeats",
   foodPrice: "csFoodPrice", eventPrice: "csEventPrice",
   roomRateExact: "csRoomRateExact", roomRateMin: "csRoomRateMin", roomRateMax: "csRoomRateMax",
-  parkingRate: "csParkingRate", parkingSpaces: "csParkingSpaces"
+  parkingRate: "csParkingRate", parkingSpaces: "csParkingSpaces", avNote: "csAvNote"
 };
 const JAN23_RESEARCH = {
   inquiry: { cls: "", text: "No public conflict found · confirm on call" },
@@ -2459,7 +2517,7 @@ function emptyCallSheet() {
     dateAvailable: null, outsideCatering: null, breakfastIncluded: null,
     dinnerSeats: "", theaterSeats: "", foodPrice: "", eventPrice: "",
     roomRateMode: "exact", roomRateExact: "", roomRateMin: "", roomRateMax: "",
-    parkingRate: "", parkingSpaces: ""
+    parkingRate: "", parkingSpaces: "", avOption: null, avNote: ""
   };
 }
 function normalizeCallSheet(raw) {
@@ -2468,6 +2526,7 @@ function normalizeCallSheet(raw) {
   CS_TOGGLE_KEYS.forEach(k => { cs[k] = raw[k] === true ? true : (raw[k] === false ? false : null); });
   CS_TEXT_KEYS.forEach(k => { cs[k] = raw[k] == null ? "" : String(raw[k]); });
   cs.roomRateMode = raw.roomRateMode === "range" ? "range" : "exact";
+  if (typeof raw.avOption === "string" && Object.hasOwn(CS_AV_LABELS, raw.avOption)) cs.avOption = raw.avOption;
   if (typeof raw.updatedBy === "string") cs.updatedBy = raw.updatedBy;
   if (typeof raw.updatedAt === "string") cs.updatedAt = raw.updatedAt;
   return cs;
@@ -2479,11 +2538,11 @@ function getCallSheet(vid) {
 function callSheetHasData(raw) {
   if (!raw || typeof raw !== "object") return false;
   const cs = normalizeCallSheet(raw);
-  return CS_TOGGLE_KEYS.some(k => cs[k] !== null) || CS_TEXT_KEYS.some(k => cs[k].trim() !== "");
+  return cs.avOption !== null || CS_TOGGLE_KEYS.some(k => cs[k] !== null) || CS_TEXT_KEYS.some(k => cs[k].trim() !== "");
 }
 function callSheetFieldsEqual(a, b) {
   const x = normalizeCallSheet(a), y = normalizeCallSheet(b);
-  return x.roomRateMode === y.roomRateMode &&
+  return x.roomRateMode === y.roomRateMode && x.avOption === y.avOption &&
     CS_TOGGLE_KEYS.every(k => x[k] === y[k]) &&
     CS_TEXT_KEYS.every(k => x[k] === y[k]);
 }
@@ -2506,7 +2565,12 @@ function mergeOutreachRecord(cur, inc) {
   const csNewer = Boolean(incCs) && (!curCs || (incCs.updatedAt || "") > (curCs.updatedAt || ""));
   if (!statusNewer && !csNewer) return null;
   const next = statusNewer ? { ...inc } : { ...cur };
-  const cs = csNewer ? incCs : curCs;
+  let cs = csNewer ? incCs : curCs;
+  // A legacy link can update checklist fields without carrying any A/V data.
+  if (csNewer && curCs && !Object.hasOwn(incCs, "avOption") && !Object.hasOwn(incCs, "avNote")) {
+    const { avOption, avNote } = normalizeCallSheet(curCs);
+    cs = { ...incCs, avOption, avNote };
+  }
   if (cs) next.callSheet = cs; else delete next.callSheet;
   return next;
 }
@@ -2527,7 +2591,10 @@ function csRoomRateText(cs) {
 function callSheetSearchText(out) {
   if (!out || !out.callSheet) return "";
   const cs = normalizeCallSheet(out.callSheet);
-  return CS_TEXT_KEYS.map(k => cs[k]).join(" ");
+  return [...CS_TEXT_KEYS.map(k => cs[k]), CS_AV_LABELS[cs.avOption] || ""].join(" ");
+}
+function callSheetAvValue(cs) {
+  return [CS_AV_LABELS[cs.avOption], cs.avNote.trim()].filter(Boolean).join(" · ");
 }
 
 function callSheetChipsHtml(vid) {
@@ -2545,22 +2612,18 @@ function callSheetChipsHtml(vid) {
   if (cs.dinnerSeats.trim()) chips.push(`<span class="family-pill cs-chip">Dinner: ${esc(cs.dinnerSeats.trim())}</span>`);
   if (cs.theaterSeats.trim()) chips.push(`<span class="family-pill cs-chip">Theater: ${esc(cs.theaterSeats.trim())}</span>`);
   if (cs.parkingRate.trim()) chips.push(`<span class="family-pill cs-chip">Parking: ${esc(cs.parkingRate.trim())}</span>`);
+  const av = callSheetAvValue(cs);
+  if (av) {
+    const label = cs.avOption === "none" ? av : `A/V: ${av}`;
+    const tone = cs.avOption === "included" ? "cs-chip-ok" : cs.avOption === "none" ? "cs-chip-bad" : "cs-chip";
+    chips.push(`<span class="family-pill cs-av-chip ${tone}">${esc(label)}</span>`);
+  }
   return chips.join("");
 }
 
-function familyMetaHtml(v) {
-  const parts = [];
-  const savers = usersWhoSaved(v.id);
-  if (savers.length) parts.push(`<span class="family-pill saved-by">♥ ${esc(savers.join(", "))}</span>`);
-  const out = store.outreachByVenue[v.id];
-  const outLabel = out && out.status && OUTREACH_LABELS[out.status] ? OUTREACH_LABELS[out.status] : "";
-  if (outLabel) {
-    const oCls = out.status === "ruled_out" ? "outreach-ruled" : "outreach-active";
-    parts.push(`<span class="family-pill ${oCls}">${esc(outLabel)}${out.quote ? ` · ${esc(out.quote)}` : ""}</span>`);
-  }
-  const chips = callSheetChipsHtml(v.id);
-  if (chips) parts.push(chips);
-  return parts.length ? `<div class="family-meta">${parts.join("")}</div>` : "";
+function familyMetaHtml(vid) {
+  const chips = callSheetChipsHtml(vid);
+  return chips ? `<div class="family-meta">${chips}</div>` : "";
 }
 // ---- Notes modal: call sheet editor ----
 let csDraft = null;
@@ -2583,7 +2646,7 @@ function renderCallSheet(vid) {
 function syncCallSheetControls() {
   if (!csDraft) return;
   document.querySelectorAll("#callSheetBox [data-cs-toggle]").forEach(btn => {
-    const on = csDraft[btn.dataset.csToggle] === (btn.dataset.val === "true");
+    const on = csDraft[btn.dataset.csToggle] === callSheetToggleValue(btn);
     btn.classList.toggle("active", on);
     btn.setAttribute("aria-pressed", on ? "true" : "false");
   });
@@ -2594,6 +2657,9 @@ function syncCallSheetControls() {
   });
   document.getElementById("csRateExactWrap").hidden = csDraft.roomRateMode !== "exact";
   document.getElementById("csRateRangeWrap").hidden = csDraft.roomRateMode !== "range";
+}
+function callSheetToggleValue(btn) {
+  return btn.dataset.csToggle === "avOption" ? btn.dataset.val : btn.dataset.val === "true";
 }
 function readCallSheetInputs() {
   if (!csDraft) return;
@@ -2614,7 +2680,7 @@ function persistCallSheet(vid, user) {
     if (!vid) return;
     const toggle = e.target.closest("[data-cs-toggle]");
     if (toggle) {
-      const key = toggle.dataset.csToggle, val = toggle.dataset.val === "true";
+      const key = toggle.dataset.csToggle, val = callSheetToggleValue(toggle);
       requireUser("fill in the call checklist", () => {
         if (notesVenueId !== vid) return;
         csDraft[key] = csDraft[key] === val ? null : val;
@@ -2653,6 +2719,8 @@ function callSheetCompareHtml(v) {
   if (seats) rows.push(`<dt>Seats</dt><dd>${seats}</dd>`);
   if (cs.foodPrice.trim()) rows.push(`<dt>Food</dt><dd>${esc(cs.foodPrice.trim())}</dd>`);
   if (cs.eventPrice.trim()) rows.push(`<dt>Event</dt><dd>${esc(cs.eventPrice.trim())}</dd>`);
+  const av = callSheetAvValue(cs);
+  if (av) rows.push(`<dt>A/V:</dt> <dd>${esc(av)}</dd>`);
   const rr = csRoomRateText(cs);
   if (rr) rows.push(`<dt>Rooms</dt><dd>${esc(rr)}</dd>`);
   const park = [cs.parkingRate.trim(), cs.parkingSpaces.trim()].filter(Boolean).map(esc).join(" · ");
@@ -2731,6 +2799,8 @@ function renderLbDetails(vid) {
   if (cs.outsideCatering === true) s3.push(lbdRow("Catering policy", `<span class="lbd-pill ok">✓ Outside catering OK</span>${verified}`));
   else if (cs.outsideCatering === false) s3.push(lbdRow("Catering policy", `<span class="lbd-pill">Venue food only (in-house)</span>${verified}`));
   else s3.push(lbdRow("Catering policy", esc(v.cateringBaseline)));
+  const av = callSheetAvValue(cs);
+  if (av) s3.push(lbdRow("A/V:", ` ${esc(av)}${cs.avOption ? verified : ""}`, "lbd-av"));
   sections.push(lbdSec("price", "Pricing &amp; Catering", `<div class="lbd-rows">${s3.join("")}</div>`));
 
   // 4. Parking
@@ -2788,11 +2858,22 @@ const DEFAULT_USERS = ["Malcolm", "Marian", "Jay", "William", "Carolita"];
 
 const OUTREACH_LABELS = {
   not_contacted: "",
+  called_answered: "📞 Called — Answered",
+  called_voicemail: "📥 Reached Out — Voicemail",
+  no_response: "🔕 Reached Out — No Response",
+  called_no_quote: "💬 Reached Out — No Quote",
   reached_out: "📞 Reached Out",
   waiting_quote: "⏳ Waiting on Quote",
   quote_received: "✅ Quote Received",
   tour_scheduled: "🗓 Tour Scheduled",
   ruled_out: "🚫 Ruled Out"
+};
+const OUTREACH_STATUS_TONES = {
+  quote_received: "status-green",
+  tour_scheduled: "status-green",
+  called_answered: "status-green",
+  waiting_quote: "status-amber",
+  ruled_out: "status-red"
 };
 
 const AREA_META = [
@@ -3254,10 +3335,11 @@ function renderCard(v) {
   const cur = photos[idx] || photos[0];
   const isSaved = userSavedSet().has(v.id);
   const isHidden = userHiddenSet().has(v.id);
-  const savers = usersWhoSaved(v.id);
   const noteCount = venueNoteCount(v.id);
   const out = store.outreachByVenue[v.id];
-  const outLabel = out && out.status && OUTREACH_LABELS[out.status] ? OUTREACH_LABELS[out.status] : "";
+  const outLabel = Object.hasOwn(OUTREACH_LABELS, out?.status) ? OUTREACH_LABELS[out.status] : "";
+  const statusToneClass = OUTREACH_STATUS_TONES[out?.status] || "status-slate";
+  const statusText = outLabel && (out.quote ? `${outLabel} · ${out.quote}` : outLabel);
 
   const badgeText = v.highlight ? `★ ${v.highlight}` : (v.type === "hotel" ? "All-in-One Hotel + Event" : "Standalone Event Center");
   const badgeClass = v.highlight ? "gallery-badge highlight" : "gallery-badge";
@@ -3286,8 +3368,7 @@ function renderCard(v) {
     <button type="button" class="dot-btn ${i === idx ? "active" : ""}" data-vid="${v.id}" data-pidx="${i}" aria-label="Photo ${i+1}"></button>
   `).join("");
 
-  // Family metadata strip (saved by, outreach status, quote note, call-sheet confirmations)
-  const famHtml = familyMetaHtml(v);
+  const famHtml = familyMetaHtml(v.id);
 
   const hideBtnHtml = isHidden
     ? `<button type="button" class="card-action-pill unhide-btn" data-hide="${v.id}" title="Restore to list">↩ Unhide</button>`
@@ -3298,7 +3379,10 @@ function renderCard(v) {
       <div class="media-col">
         <div class="gallery-stage" data-swipe-vid="${v.id}">
           <div class="gallery-top-badges">
-            <span class="${badgeClass}">${esc(badgeText)}</span>
+            <div class="gallery-left-badges">
+              <span class="${badgeClass}">${esc(badgeText)}</span>
+              ${statusText ? `<span class="gallery-status-badge ${statusToneClass}" title="${esc(statusText)}">${esc(statusText)}</span>` : ""}
+            </div>
             <div class="gallery-actions-top">
               ${hideBtnHtml}
               <button type="button" class="card-action-pill ${isSaved ? "saved" : ""}" data-save="${v.id}">${isSaved ? "♥ Saved" : "♡ Save"}</button>
@@ -3803,7 +3887,14 @@ function renderNotesModal(v) {
   document.getElementById("notesModalTitle").textContent = v.name;
   document.getElementById("notesModalSub").textContent = `${v.address} · ${v.capTag} · ${v.priceTag}`;
   const out = store.outreachByVenue[v.id] || emptyOutreach();
-  outreachFields.status.value = out.status || "not_contacted";
+  const status = Object.hasOwn(OUTREACH_LABELS, out.status) ? out.status : "not_contacted";
+  const legacyOption = outreachFields.status.querySelector('option[value="reached_out"]');
+  if (status === "reached_out") {
+    if (!legacyOption) outreachFields.status.add(new Option("📞 Reached Out (Legacy)", "reached_out"));
+  } else {
+    legacyOption?.remove();
+  }
+  outreachFields.status.value = status;
   outreachFields.contact.value = out.contact || "";
   outreachFields.quote.value = out.quote || "";
   updateNotesSaveBadge("outreachSavedBadge", out);
