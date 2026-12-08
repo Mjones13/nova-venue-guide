@@ -24,6 +24,7 @@
     --warn-border: rgba(217, 119, 6, 0.45);
     --ok-bg: rgba(22, 163, 74, 0.13);
     --ok-border: rgba(22, 163, 74, 0.42);
+    --call-ink: #166534;
     --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
     --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
     --radius: 12px;
@@ -55,6 +56,7 @@
     --warn-border: rgba(245, 158, 11, 0.5);
     --ok-bg: rgba(34, 197, 94, 0.15);
     --ok-border: rgba(34, 197, 94, 0.45);
+    --call-ink: #86efac;
     --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
     --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.42);
     --panel: #1d2129;
@@ -902,7 +904,26 @@
     color: var(--ink-muted);
   }
   .card-title { margin: 0; font-size: 15.5px; font-weight: 700; line-height: 1.25; color: var(--ink); }
-  .card-desc { margin: 0; font-size: 12.5px; line-height: 1.46; color: var(--ink-muted); }
+  .card-desc-row { display: flex; align-items: flex-end; gap: 10px; }
+  .card-desc { flex: 1; min-width: 0; margin: 0; font-size: 12.5px; line-height: 1.46; color: var(--ink-muted); }
+  .quick-call-fab {
+    display: inline-grid;
+    place-items: center;
+    flex: 0 0 auto;
+    width: 38px;
+    height: 38px;
+    border: 1px solid var(--ok-border);
+    border-radius: 10px;
+    background: var(--ok-bg);
+    color: var(--call-ink);
+    text-decoration: none;
+  }
+  .quick-call-fab svg { width: 16px; height: 16px; }
+  .quick-call-fab:hover, .quick-call-fab:active {
+    background: color-mix(in srgb, var(--call-ink) 20%, var(--ok-bg));
+    border-color: var(--call-ink);
+  }
+  .quick-call-fab:focus-visible { outline: 2px solid var(--call-ink); outline-offset: 2px; }
 
   /* Family Activity Strip on Card */
   .family-meta {
@@ -2400,6 +2421,7 @@ function quickPhoneHtml(v) {
 }
 
 function renderCard(v) {
+  const primaryPhone = v.eventsPhone || v.mainPhone;
   const idx = ui.photoIdx[v.id] || 0;
   const photos = v.photos;
   const cur = photos[idx] || photos[0];
@@ -2495,7 +2517,10 @@ function renderCard(v) {
           ${v.outsideCateringTag ? `<span class="tag catering-ok"><span class="dot"></span>${esc(v.outsideCateringTag)}</span>` : ""}
           ${extraTagsHtml}
         </div>
-        <p class="card-desc">${esc(v.desc)}</p>
+        <div class="card-desc-row">
+          <p class="card-desc">${esc(v.desc)}</p>
+          <a class="quick-call-fab" href="${telHref(primaryPhone)}" title="Call ${esc(primaryPhone)}" aria-label="Call ${esc(v.name)} at ${esc(primaryPhone)}" onclick="event.stopPropagation();">${PHONE_ICON}</a>
+        </div>
         <div class="card-footer">
           <button type="button" class="sub-btn ${notes.length || outLabel ? "has-notes" : ""}" data-open-notes="${v.id}">${NOTE_ICON}<span>Notes</span>${notes.length ? `<span class="count-badge">${notes.length}</span>` : ""}</button>
           <button type="button" class="sub-btn" data-open-contact="${v.id}" title="Phone, email &amp; inquiry form">${CONTACT_ICON}<span>Contact</span></button>
