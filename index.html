@@ -3389,7 +3389,7 @@ function filterVenues() {
 }
 
 function telHref(p) {
-  const parts = String(p || "").split(/(?:ext\.?|x)\s*/i);
+  const parts = String(p || "").split(/\b(?:ext\.?|x)\s*/i);
   const digits = (parts[0] || "").replace(/[^0-9]/g, "");
   const ext = (parts[1] || "").replace(/[^0-9]/g, "");
   const base = digits.length === 10 ? "+1" + digits : digits;
