@@ -1450,9 +1450,10 @@
   .nm-section { display: flex; flex-direction: column; gap: 12px; }
   .nm-section-head {
     display: flex;
-    align-items: center;
+    flex-wrap: wrap;
+    align-items: baseline;
     justify-content: space-between;
-    gap: 10px;
+    gap: 4px 10px;
     min-height: 22px;
   }
   .nm-section-title {
@@ -1464,21 +1465,6 @@
     font-weight: 700;
     letter-spacing: -0.005em;
     color: var(--ink);
-  }
-  .count-pill {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 22px;
-    height: 20px;
-    padding: 0 7px;
-    border-radius: 999px;
-    background: var(--surface-2);
-    border: 1px solid var(--border);
-    color: var(--ink-muted);
-    font-size: 11px;
-    font-weight: 700;
-    line-height: 1;
   }
   .outreach-box {
     border-radius: 12px;
@@ -1493,15 +1479,6 @@
     gap: 12px;
   }
   @media (max-width: 520px) { .outreach-row { grid-template-columns: 1fr; } }
-  .outreach-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 10px 16px;
-    border-top: 1px solid var(--border);
-  }
-  .outreach-stamp { font-size: 12px; color: var(--ink-muted); min-width: 0; }
   .field-group { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
   .field-group label { font-size: 12px; font-weight: 600; color: var(--ink-muted); }
   .field-group .opt { font-weight: 500; opacity: 0.75; }
@@ -1535,18 +1512,19 @@
     border-color: var(--accent);
     box-shadow: 0 0 0 3px var(--ring);
   }
-  .composer {
+  .note-editor {
     border-radius: 12px;
     border: 1px solid var(--field-border);
     background: var(--field-bg);
     overflow: hidden;
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
   }
-  .composer:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--ring); }
+  .note-editor:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--ring); }
   .note-textarea {
     display: block;
     width: 100%;
     min-height: 84px;
+    max-height: 420px;
     padding: 12px 14px;
     border: none;
     outline: none;
@@ -1555,98 +1533,43 @@
     font-family: inherit;
     font-size: 13.5px;
     line-height: 1.5;
-    resize: vertical;
+    resize: none;
+    overflow-y: auto;
   }
-  .composer-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 8px 8px 8px 12px;
-    border-top: 1px solid var(--border);
-    background: var(--panel);
-  }
-  .author-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-width: 0;
+  .note-user-picker {
+    align-self: flex-start;
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--accent);
+    font: inherit;
     font-size: 12px;
-    color: var(--ink-muted);
+    font-weight: 600;
+    padding: 3px 0;
+    text-align: left;
+    cursor: pointer;
   }
-  .author-badge b { color: var(--ink); font-weight: 600; }
-  .author-badge.anon::before { background: var(--border-strong); }
-  .author-badge::before {
-    content: "";
-    flex: 0 0 auto;
-    width: 6px;
-    height: 6px;
-    border-radius: 999px;
-    background: var(--ok-border);
-  }
-  .notes-list { display: flex; flex-direction: column; gap: 10px; }
-  .note-item {
-    display: grid;
-    grid-template-columns: 30px minmax(0, 1fr);
-    gap: 10px;
-    padding: 12px 14px;
+  .note-user-picker:hover { text-decoration: underline; }
+  .other-notes-title { margin: 0 0 8px; font-size: 12.5px; color: var(--ink-muted); }
+  .notes-list {
     border-radius: 12px;
     background: var(--panel);
     border: 1px solid var(--border);
   }
-  .note-avatar {
-    width: 30px;
-    height: 30px;
-    border-radius: 999px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    background: var(--ring);
-    color: var(--accent);
-    font-size: 12.5px;
-    font-weight: 700;
-    text-transform: uppercase;
-  }
+  .note-item { padding: 10px 14px; }
+  .note-item + .note-item { border-top: 1px solid var(--border); }
   .note-item-head {
     display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
-    justify-content: space-between;
-    gap: 8px;
+    gap: 0 8px;
     font-size: 12px;
     margin-bottom: 3px;
+    overflow-wrap: anywhere;
   }
-  .note-meta { min-width: 0; }
   .note-author { font-weight: 700; color: var(--ink); font-size: 12.5px; }
-  .note-date { color: var(--ink-muted); margin-left: 6px; }
+  .note-date { color: var(--ink-muted); }
   .note-text { margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
-  .note-del-btn {
-    appearance: none;
-    -webkit-appearance: none;
-    border: none;
-    background: transparent;
-    padding: 0;
-    color: var(--ink-muted);
-    font-family: inherit;
-    font-size: 11.5px;
-    cursor: pointer;
-    opacity: 0.75;
-  }
-  .note-del-btn:hover { color: var(--danger); opacity: 1; text-decoration: underline; }
-  .notes-empty {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 6px;
-    padding: 22px 16px;
-    border-radius: 12px;
-    border: 1px dashed var(--border-strong);
-    color: var(--ink-muted);
-    text-align: center;
-    font-size: 12.5px;
-    line-height: 1.45;
-  }
-  .notes-empty svg { opacity: 0.55; }
-  .notes-empty strong { color: var(--ink); font-size: 13px; font-weight: 600; }
   .picker-add-row input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--ring); }
 
   /* Contact Info Modal */
@@ -1850,18 +1773,14 @@
   }
 
   #notesModal .modal-dialog { max-width: 720px; }
-  .cs-saved {
+  .notes-save-status {
     font-size: 11.5px;
     font-weight: 600;
     color: var(--ink-muted);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
     min-width: 0;
+    overflow-wrap: anywhere;
   }
-  .cs-saved.is-saved { color: var(--yes-ink); }
-  .cs-saved.flash { animation: csFlash 0.8s ease; }
-  @keyframes csFlash { 0% { opacity: 0.25; } 100% { opacity: 1; } }
+  .notes-save-status.is-saved { color: var(--yes-ink); }
   .cs-box {
     border-radius: 12px;
     background: var(--panel);
@@ -2313,7 +2232,7 @@
       <section class="nm-section" id="callSheetSection">
         <div class="nm-section-head">
           <h4 class="nm-section-title">Live Call Checklist</h4>
-          <span class="cs-saved" id="csSavedBadge" aria-live="polite"></span>
+          <span class="notes-save-status" id="csSavedBadge" role="status"></span>
         </div>
         <div class="cs-box" id="callSheetBox">
           <div class="cs-group">
@@ -2417,12 +2336,12 @@
         </div>
       </section>
 
-      <section class="nm-section">
+      <section class="nm-section" aria-labelledby="outreachTitle">
         <div class="nm-section-head">
-          <h4 class="nm-section-title">Outreach &amp; Quote Status</h4>
+          <h4 class="nm-section-title" id="outreachTitle">Outreach &amp; Quote Status</h4>
+          <span class="notes-save-status" id="outreachSavedBadge" role="status"></span>
         </div>
-        <div class="outreach-box">
-        <div class="outreach-fields">
+        <div class="outreach-box outreach-fields">
           <div class="field-group">
             <label for="outreachStatus">Contact status</label>
             <select id="outreachStatus">
@@ -2445,25 +2364,21 @@
             </div>
           </div>
         </div>
-        <div class="outreach-bar">
-          <span id="outreachStamp" class="outreach-stamp"></span>
-          <button type="button" class="visit-btn compact" id="saveOutreachBtn">Save Status</button>
-        </div>
-        </div>
       </section>
 
-      <section class="nm-section">
+      <section class="nm-section" aria-labelledby="personalNoteTitle">
         <div class="nm-section-head">
-          <h4 class="nm-section-title">Family Notes <span class="count-pill" id="notesCountLabel">0</span></h4>
+          <h4 class="nm-section-title" id="personalNoteTitle">Your Personal Note</h4>
+          <span class="notes-save-status" id="personalNoteSavedBadge" role="status"></span>
         </div>
-        <form id="addNoteForm" class="composer">
-          <textarea id="noteInput" class="note-textarea" placeholder="Add a note about aesthetics, pricing, gathering space, or Jan 23 availability…"></textarea>
-          <div class="composer-bar">
-            <span id="noteAuthorHint" class="author-badge"></span>
-            <button type="submit" class="visit-btn compact">Post Note</button>
-          </div>
-        </form>
-        <div class="notes-list" id="notesList"></div>
+        <button type="button" id="noteUserPicker" class="note-user-picker">Select your name to edit your personal note</button>
+        <div class="note-editor">
+          <textarea id="personalNoteInput" class="note-textarea" aria-labelledby="personalNoteTitle" placeholder="Add a note about this venue…"></textarea>
+        </div>
+        <aside id="otherFamilyNotes" aria-labelledby="otherFamilyNotesTitle" hidden>
+          <h5 class="other-notes-title" id="otherFamilyNotesTitle">Other Family Notes</h5>
+          <div class="notes-list" id="notesList"></div>
+        </aside>
       </section>
     </div>
     <div class="modal-footer"></div>
@@ -2647,33 +2562,13 @@ function familyMetaHtml(v) {
   if (chips) parts.push(chips);
   return parts.length ? `<div class="family-meta">${parts.join("")}</div>` : "";
 }
-function refreshCardFamilyMeta(vid) {
-  const v = VENUES.find(x => x.id === vid);
-  if (!v) return;
-  const html = familyMetaHtml(v);
-  document.querySelectorAll(`[data-card-id="${vid}"]`).forEach(card => {
-    const existing = card.querySelector(".family-meta");
-    if (existing) {
-      if (html) existing.outerHTML = html; else existing.remove();
-    } else if (html) {
-      const anchor = card.querySelector(".card-title-row");
-      if (anchor) anchor.insertAdjacentHTML("afterend", html);
-    }
-  });
-}
-
 // ---- Notes modal: call sheet editor ----
-let csVid = null;
 let csDraft = null;
-let csTimer = null;
-let csDirty = false;
+const callSheetAutosave = createNotesAutosave("csSavedBadge", persistCallSheet);
 
 function renderCallSheet(vid) {
   const v = VENUES.find(x => x.id === vid);
   if (!v) return;
-  clearTimeout(csTimer);
-  csTimer = null;
-  csVid = vid;
   csDraft = getCallSheet(vid);
   document.getElementById("csCateringHint").textContent = `Baseline: ${v.cateringBaseline}`;
   document.getElementById("csBreakfastHint").textContent = `Baseline: ${v.breakfastBaseline}`;
@@ -2683,7 +2578,7 @@ function renderCallSheet(vid) {
   document.getElementById("csParkingHint").textContent = `Baseline: ${v.parkingBaseline}`;
   CS_TEXT_KEYS.forEach(k => { document.getElementById(CS_INPUT_IDS[k]).value = csDraft[k]; });
   syncCallSheetControls();
-  updateCsSavedBadge(false);
+  updateNotesSaveBadge("csSavedBadge", csDraft);
 }
 function syncCallSheetControls() {
   if (!csDraft) return;
@@ -2704,131 +2599,43 @@ function readCallSheetInputs() {
   if (!csDraft) return;
   CS_TEXT_KEYS.forEach(k => { csDraft[k] = document.getElementById(CS_INPUT_IDS[k]).value.trim(); });
 }
-function updateCsSavedBadge(flash) {
-  const el = document.getElementById("csSavedBadge");
-  if (csDraft && csDraft.updatedAt) {
-    el.textContent = `✓ Saved · ${csDraft.updatedBy || "Unknown"} · ${fmtTime(csDraft.updatedAt)}`;
-    el.className = "cs-saved is-saved";
-    if (flash) { void el.offsetWidth; el.classList.add("flash"); }
-  } else {
-    el.textContent = "Auto-saves as you go";
-    el.className = "cs-saved";
-  }
-}
-function persistCallSheet() {
-  if (!csVid || !csDraft || !store.activeUser) return false;
+function persistCallSheet(vid, user) {
   readCallSheetInputs();
-  const vid = csVid;
-  const rec = store.outreachByVenue[vid];
-  if (callSheetFieldsEqual(rec && rec.callSheet, csDraft)) return false;
-  const snap = callSheetSnapshot(csDraft, store.activeUser, new Date().toISOString());
-  const nextRec = rec ? { ...rec } : { status: "not_contacted", contact: "", quote: "" };
-  nextRec.callSheet = snap;
-  store.outreachByVenue[vid] = nextRec;
-  csDraft.updatedBy = snap.updatedBy;
-  csDraft.updatedAt = snap.updatedAt;
-  saveStore();
-  csDirty = true;
-  updateCsSavedBadge(true);
-  refreshCardFamilyMeta(vid);
-  return true;
-}
-function commitCallSheet() {
-  const vid = csVid;
-  if (!vid) return;
-  requireUser("fill in the call checklist", () => {
-    if (csVid === vid) persistCallSheet();
-  });
-}
-function scheduleCallSheetSave() {
-  clearTimeout(csTimer);
-  csTimer = setTimeout(() => { csTimer = null; commitCallSheet(); }, 450);
-}
-function flushCallSheet(afterSave) {
-  clearTimeout(csTimer);
-  csTimer = null;
-  if (!csVid || !csDraft) return true;
-  readCallSheetInputs();
-  if (callSheetFieldsEqual(getCallSheet(csVid), csDraft)) return true;
-  if (store.activeUser) {
-    persistCallSheet();
-    return true;
-  }
-  const vid = csVid;
-  requireUser("fill in the call checklist", () => {
-    if (csVid !== vid) return;
-    persistCallSheet();
-    afterSave();
-  });
-  return false;
-}
-function closeCallSheet() {
-  clearTimeout(csTimer);
-  csTimer = null;
-  csVid = null;
-  csDraft = null;
-}
-function consumeCallSheetDirty() {
-  const d = csDirty;
-  csDirty = false;
-  return d;
-}
-// Save Status button: also captures the call sheet currently on screen.
-function callSheetForStatusSave(vid, prevRec, by, at) {
-  clearTimeout(csTimer);
-  csTimer = null;
-  if (csVid !== vid || !csDraft) return prevRec && prevRec.callSheet ? prevRec.callSheet : null;
-  readCallSheetInputs();
-  if (!callSheetHasData(csDraft) && !(prevRec && prevRec.callSheet)) return null;
-  return callSheetSnapshot(csDraft, by, at);
-}
-function syncCallSheetAfterStatusSave(snap) {
-  if (!csDraft || !snap) return;
-  csDraft.updatedBy = snap.updatedBy;
-  csDraft.updatedAt = snap.updatedAt;
-  updateCsSavedBadge(true);
+  const rec = store.outreachByVenue[vid] || emptyOutreach();
+  if (callSheetFieldsEqual(rec.callSheet, csDraft)) return rec.callSheet || {};
+  const callSheet = callSheetSnapshot(csDraft, user, new Date().toISOString());
+  return saveNotesRecord(store.outreachByVenue, vid, { ...rec, callSheet }) ? callSheet : null;
 }
 
 (function bindCallSheetUi() {
   const box = document.getElementById("callSheetBox");
   box.addEventListener("click", e => {
+    const vid = notesVenueId;
+    if (!vid) return;
     const toggle = e.target.closest("[data-cs-toggle]");
-    if (toggle && csVid) {
-      const vid = csVid, key = toggle.dataset.csToggle, val = toggle.dataset.val === "true";
+    if (toggle) {
+      const key = toggle.dataset.csToggle, val = toggle.dataset.val === "true";
       requireUser("fill in the call checklist", () => {
-        if (csVid !== vid || !csDraft) return;
-        readCallSheetInputs();
+        if (notesVenueId !== vid) return;
         csDraft[key] = csDraft[key] === val ? null : val;
         syncCallSheetControls();
-        persistCallSheet();
+        callSheetAutosave.schedule(true);
       });
       return;
     }
     const modeBtn = e.target.closest("[data-cs-mode]");
-    if (modeBtn && csVid) {
-      const vid = csVid, mode = modeBtn.dataset.csMode === "range" ? "range" : "exact";
+    if (modeBtn) {
+      const mode = modeBtn.dataset.csMode === "range" ? "range" : "exact";
       requireUser("fill in the call checklist", () => {
-        if (csVid !== vid || !csDraft) return;
-        readCallSheetInputs();
+        if (notesVenueId !== vid) return;
         csDraft.roomRateMode = mode;
         syncCallSheetControls();
-        persistCallSheet();
+        callSheetAutosave.schedule(true);
         const first = document.getElementById(mode === "range" ? "csRoomRateMin" : "csRoomRateExact");
         if (first) first.focus({ preventScroll: true });
       });
     }
   });
-  box.addEventListener("input", e => {
-    if (e.target.matches("[data-cs-field]")) scheduleCallSheetSave();
-  });
-  box.addEventListener("change", e => {
-    if (!e.target.matches("[data-cs-field]") || !store.activeUser) return;
-    clearTimeout(csTimer);
-    csTimer = null;
-    commitCallSheet();
-  });
-  window.addEventListener("pagehide", flushCallSheet);
-  window.addEventListener("beforeunload", flushCallSheet);
 })();
 
 function callSheetCompareHtml(v) {
@@ -3016,7 +2823,8 @@ function defaultStore() {
     savedByUser: {},     // { userName: [venueId, ...] }
     hiddenByUser: {},    // { userName: [venueId, ...] }
     outreachByVenue: {}, // { venueId: { status, contact, quote, updatedBy, updatedAt } }
-    notesByVenue: {}     // { venueId: [{ id, author, text, createdAt }] }
+    notesByVenue: {},    // { venueId: [{ id, author, text, createdAt }] }
+    personalNotesByUser: Object.create(null) // { userName: { venueId: { text, updatedAt } } }
   };
 }
 
@@ -3033,19 +2841,28 @@ function loadStore() {
       store.hiddenByUser = parsed.hiddenByUser || {};
       store.outreachByVenue = parsed.outreachByVenue || {};
       store.notesByVenue = parsed.notesByVenue || {};
+      for (const [user, notes] of Object.entries(parsed.personalNotesByUser || {})) {
+        store.personalNotesByUser[user] = Object.assign(Object.create(null), notes);
+      }
     }
   } catch (e) {}
 }
 
 function saveStore() {
-  try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) {}
-  if (SYNC_ENDPOINT) {
+  const body = JSON.stringify(store);
+  let savedLocally = false;
+  try {
+    localStorage.setItem(STORE_KEY, body);
+    savedLocally = true;
+  } catch (e) {}
+  if (SYNC_ENDPOINT && savedLocally) {
     fetch(SYNC_ENDPOINT, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(store)
+      body
     }).catch(() => {});
   }
+  return savedLocally;
 }
 
 function mergeExternalPayload(payload) {
@@ -3079,6 +2896,17 @@ function mergeExternalPayload(payload) {
     });
     store.notesByVenue[vid] = cur;
   });
+  for (const [user, notes] of Object.entries(payload.personalNotesByUser || {})) {
+    for (const [vid, note] of Object.entries(notes || {})) {
+      if (typeof note?.text !== "string" || typeof note.updatedAt !== "string") continue;
+      const incomingTime = Date.parse(note.updatedAt);
+      const localTime = Date.parse(store.personalNotesByUser[user]?.[vid]?.updatedAt);
+      if (!Number.isFinite(incomingTime) || (Number.isFinite(localTime) && incomingTime <= localTime)) continue;
+      const records = store.personalNotesByUser[user] ||= Object.create(null);
+      records[vid] = { text: note.text, updatedAt: note.updatedAt };
+      mergedAny = true;
+    }
+  }
   if (mergedAny) saveStore();
   return mergedAny;
 }
@@ -3182,6 +3010,18 @@ function fmtTime(iso) {
   } catch (e) { return iso; }
 }
 
+function personalVenueNotes(vid) {
+  return Object.entries(store.personalNotesByUser).flatMap(([author, notes]) => {
+    const note = notes[vid];
+    if (typeof note?.text !== "string" || !note.text.trim()) return [];
+    return [{ author, text: note.text, createdAt: note.updatedAt }];
+  });
+}
+
+function venueNoteCount(vid) {
+  return personalVenueNotes(vid).length + (store.notesByVenue[vid] || []).length;
+}
+
 function userSavedSet(user = store.activeUser) {
   return new Set(user ? (store.savedByUser[user] || []) : []);
 }
@@ -3199,7 +3039,8 @@ function allFamilySavedIds() {
 
 let pendingAction = null;
 let userModalOpener = null;
-function requireUser(actionLabel, callback) {
+let restoringUserModalFocus = false;
+function requireUser(actionLabel, callback = () => {}) {
   if (store.activeUser) {
     callback();
     return;
@@ -3211,19 +3052,22 @@ function requireUser(actionLabel, callback) {
 function selectUser(name) {
   const clean = name.trim();
   if (!clean) return;
+  if (store.activeUser && !flushNotesAutosaves()) return;
   const existing = store.users.find(u => u.toLowerCase() === clean.toLowerCase());
   const finalName = existing || clean;
   if (!existing) store.users.push(finalName);
   store.activeUser = finalName;
   saveStore();
+  const saved = flushNotesAutosaves();
   closeUserModal();
   if (pendingAction) {
     const fn = pendingAction;
     pendingAction = null;
     fn();
   }
+  if (notesVenueId) refreshNotesUser();
   renderAll();
-  showToast(`Now acting as ${finalName}`);
+  if (saved) showToast(`Now acting as ${finalName}`);
 }
 
 // Toast helper
@@ -3367,14 +3211,14 @@ function filterVenues() {
     if (ui.hideFlagged && (v.jan23Status === "conflict" || v.jan23Status === "warning")) return false;
 
     if (ui.hasActivity) {
-      const notes = store.notesByVenue[v.id] || [];
       const out = store.outreachByVenue[v.id];
       const contacted = out && out.status && out.status !== "not_contacted";
-      if (!notes.length && !contacted && !callSheetHasData(out && out.callSheet)) return false;
+      if (!venueNoteCount(v.id) && !contacted && !callSheetHasData(out && out.callSheet)) return false;
     }
 
     if (q) {
-      const notesTxt = (store.notesByVenue[v.id] || []).map(n => n.text + " " + n.author).join(" ");
+      const notesTxt = [...personalVenueNotes(v.id), ...(store.notesByVenue[v.id] || [])]
+        .map(n => n.text + " " + n.author).join(" ");
       const outRec = store.outreachByVenue[v.id];
       const outTxt = outRec ? [outRec.contact || "", outRec.quote || "", callSheetSearchText(outRec)].join(" ") : "";
       const hay = [
@@ -3411,7 +3255,7 @@ function renderCard(v) {
   const isSaved = userSavedSet().has(v.id);
   const isHidden = userHiddenSet().has(v.id);
   const savers = usersWhoSaved(v.id);
-  const notes = store.notesByVenue[v.id] || [];
+  const noteCount = venueNoteCount(v.id);
   const out = store.outreachByVenue[v.id];
   const outLabel = out && out.status && OUTREACH_LABELS[out.status] ? OUTREACH_LABELS[out.status] : "";
 
@@ -3498,7 +3342,7 @@ function renderCard(v) {
           <a class="quick-call-fab" href="${telHref(primaryPhone)}" title="${v.eventsPhone ? "Call Events/Sales: " : "Call Main Desk: "}${esc(primaryPhone)}" aria-label="${v.eventsPhone ? "Call Events/Sales for " : "Call "}${esc(v.name)} at ${esc(primaryPhone)}" onclick="event.stopPropagation();">${PHONE_ICON}</a>
         </div>
         <div class="card-footer">
-          <button type="button" class="sub-btn ${notes.length || outLabel || callSheetHasData(out && out.callSheet) ? "has-notes" : ""}" data-open-notes="${v.id}">${NOTE_ICON}<span>Notes</span>${notes.length ? `<span class="count-badge">${notes.length}</span>` : ""}</button>
+          <button type="button" class="sub-btn ${noteCount || outLabel || callSheetHasData(out && out.callSheet) ? "has-notes" : ""}" data-open-notes="${v.id}">${NOTE_ICON}<span>Notes</span>${noteCount ? `<span class="count-badge">${noteCount}</span>` : ""}</button>
           <button type="button" class="sub-btn" data-open-contact="${v.id}" title="Phone, email &amp; inquiry form">${CONTACT_ICON}<span>Contact</span></button>
           <a class="visit-btn" href="${esc(v.officialUrl)}" target="_blank" rel="noopener noreferrer">Website ↗</a>
         </div>
@@ -3780,7 +3624,9 @@ function openUserModal(subText) {
 }
 function closeUserModal() {
   document.getElementById("userModal").classList.remove("open");
+  restoringUserModalFocus = true;
   if (userModalOpener?.isConnected) userModalOpener.focus({ preventScroll: true });
+  restoringUserModalFocus = false;
   userModalOpener = null;
 }
 document.getElementById("userModalClose").addEventListener("click", () => { pendingAction = null; closeUserModal(); });
@@ -3938,112 +3784,210 @@ document.getElementById("contactModal").addEventListener("click", e => {
 
 // ==================== NOTES & OUTREACH MODAL ====================
 let notesVenueId = null;
+const outreachFields = {
+  status: document.getElementById("outreachStatus"),
+  contact: document.getElementById("outreachContact"),
+  quote: document.getElementById("outreachQuote")
+};
+const personalNoteInput = document.getElementById("personalNoteInput");
+const noteUserPicker = document.getElementById("noteUserPicker");
+const outreachAutosave = createNotesAutosave("outreachSavedBadge", persistOutreach);
+const personalNoteAutosave = createNotesAutosave("personalNoteSavedBadge", persistPersonalNote);
+const notesAutosaves = [callSheetAutosave, outreachAutosave, personalNoteAutosave];
+
 function openNotesModal(vid) { openVenueModal(vid, "notes"); }
+function emptyOutreach() { return { status: "not_contacted", contact: "", quote: "" }; }
+
 function renderNotesModal(v) {
   notesVenueId = v.id;
   document.getElementById("notesModalTitle").textContent = v.name;
   document.getElementById("notesModalSub").textContent = `${v.address} · ${v.capTag} · ${v.priceTag}`;
-  renderNotesModalContent();
+  const out = store.outreachByVenue[v.id] || emptyOutreach();
+  outreachFields.status.value = out.status || "not_contacted";
+  outreachFields.contact.value = out.contact || "";
+  outreachFields.quote.value = out.quote || "";
+  updateNotesSaveBadge("outreachSavedBadge", out);
   renderCallSheet(v.id);
+  renderPersonalNote();
 }
 
-function renderNotesModalContent() {
-  if (!notesVenueId) return;
-  const out = store.outreachByVenue[notesVenueId] || { status: "not_contacted", contact: "", quote: "" };
-  document.getElementById("outreachStatus").value = out.status || "not_contacted";
-  document.getElementById("outreachContact").value = out.contact || "";
-  document.getElementById("outreachQuote").value = out.quote || "";
-  document.getElementById("outreachStamp").textContent = out.updatedBy
-    ? `Updated by ${out.updatedBy} · ${fmtTime(out.updatedAt)}`
-    : "No outreach logged yet";
+function autoGrowTextarea(el) {
+  el.style.height = "auto";
+  el.style.height = Math.min(Math.max(el.scrollHeight, 84), 420) + "px";
+}
 
-  document.getElementById("noteAuthorHint").classList.toggle("anon", !store.activeUser);
-  document.getElementById("noteAuthorHint").innerHTML = store.activeUser
-    ? `<span>Posting as <b>${esc(store.activeUser)}</b></span>`
-    : "You'll be asked for your name when posting";
+function renderPersonalNote(loadText = true) {
+  const user = store.activeUser;
+  const note = store.personalNotesByUser[user]?.[notesVenueId];
+  document.getElementById("personalNoteTitle").textContent = user ? `${user}'s Note` : "Your Personal Note";
+  noteUserPicker.textContent = user ? "Switch user" : "Select your name to edit your personal note";
+  if (loadText) {
+    personalNoteInput.value = user ? (note?.text || "") : "";
+    updateNotesSaveBadge("personalNoteSavedBadge", user ? note : null);
+  }
+  autoGrowTextarea(personalNoteInput);
 
-  const notes = store.notesByVenue[notesVenueId] || [];
-  document.getElementById("notesCountLabel").textContent = notes.length;
-  const listEl = document.getElementById("notesList");
-  if (!notes.length) {
-    listEl.innerHTML = `<div class="notes-empty"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8"/><path d="M8 13h5"/></svg><strong>No notes yet</strong><span>Share thoughts on aesthetics, calls, or quotes for the family.</span></div>`;
-  } else {
-    listEl.innerHTML = [...notes].reverse().map(n => `
-      <div class="note-item">
-        <span class="note-avatar" aria-hidden="true">${esc((n.author || "?").trim().charAt(0) || "?")}</span>
-        <div class="note-body">
-          <div class="note-item-head">
-            <span class="note-meta"><span class="note-author">${esc(n.author)}</span><span class="note-date">${esc(fmtTime(n.createdAt))}</span></span>
-            ${store.activeUser === n.author ? `<button type="button" class="note-del-btn" data-del-note="${esc(n.id)}">Delete</button>` : ""}
-          </div>
-          <p class="note-text">${esc(n.text)}</p>
-        </div>
+  const earlierNotes = store.notesByVenue[notesVenueId] || [];
+  const otherNotes = [...personalVenueNotes(notesVenueId).filter(other => other.author !== user), ...earlierNotes]
+    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+  document.getElementById("otherFamilyNotes").hidden = !otherNotes.length;
+  document.getElementById("notesList").innerHTML = otherNotes.map(other => `
+    <article class="note-item">
+      <div class="note-item-head">
+        <span class="note-author">${esc(other.author)}</span>
+        <time class="note-date" datetime="${esc(other.createdAt)}">${esc(fmtTime(other.createdAt))}</time>
       </div>
-    `).join("");
-    listEl.querySelectorAll("[data-del-note]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        store.notesByVenue[notesVenueId] = (store.notesByVenue[notesVenueId] || []).filter(n => n.id !== btn.dataset.delNote);
-        saveStore();
-        renderNotesModalContent();
-        renderAll();
-      });
-    });
+      <p class="note-text">${esc(other.text)}</p>
+    </article>
+  `).join("");
+}
+
+function refreshNotesUser() {
+  const out = store.outreachByVenue[notesVenueId];
+  if (!outreachAutosave.pending) updateNotesSaveBadge("outreachSavedBadge", out);
+  if (!callSheetAutosave.pending) updateNotesSaveBadge("csSavedBadge", out?.callSheet);
+  renderPersonalNote(!personalNoteAutosave.pending);
+}
+
+function updateNotesSaveBadge(id, record, message = "") {
+  const badge = document.getElementById(id);
+  const isSaved = !message && Boolean(record?.updatedAt);
+  badge.textContent = message || (isSaved
+    ? ["✓ Saved", record.updatedBy, fmtTime(record.updatedAt)].filter(Boolean).join(" · ")
+    : store.activeUser ? "Auto-saves as you type" : "Auto-saves after you select a name");
+  badge.classList.toggle("is-saved", isSaved);
+}
+
+function saveNotesRecord(records, key, next) {
+  const previous = records[key];
+  records[key] = next;
+  if (saveStore()) return true;
+  if (previous) records[key] = previous;
+  else delete records[key];
+  return false;
+}
+
+function persistOutreach(vid, user) {
+  const previous = store.outreachByVenue[vid] || emptyOutreach();
+  const fields = {
+    status: outreachFields.status.value,
+    contact: outreachFields.contact.value.trim(),
+    quote: outreachFields.quote.value.trim()
+  };
+  if (Object.entries(fields).every(([key, value]) => value === previous[key])) return previous;
+  const next = { ...previous, ...fields, updatedBy: user, updatedAt: new Date().toISOString() };
+  return saveNotesRecord(store.outreachByVenue, vid, next) ? next : null;
+}
+
+function persistPersonalNote(vid, user) {
+  const records = store.personalNotesByUser[user] ||= Object.create(null);
+  const previous = records[vid];
+  const text = personalNoteInput.value.trim() ? personalNoteInput.value : "";
+  if (text === (previous?.text || "")) return previous || {};
+  // An empty note retains its timestamp so an older sync link cannot restore deleted text.
+  const previousTime = Date.parse(previous?.updatedAt);
+  const updatedAt = new Date(Math.max(Date.now(), (previousTime || 0) + 1)).toISOString();
+  const next = { text, updatedAt };
+  return saveNotesRecord(records, vid, next) ? next : null;
+}
+
+function createNotesAutosave(badgeId, persist) {
+  let timer = null;
+  let pending = false;
+  function flush(refresh = true) {
+    clearTimeout(timer);
+    timer = null;
+    if (!pending || !notesVenueId || !store.activeUser) return true;
+    const record = persist(notesVenueId, store.activeUser);
+    if (!record) {
+      updateNotesSaveBadge(badgeId, null, "Couldn't save on this device");
+      return false;
+    }
+    pending = false;
+    updateNotesSaveBadge(badgeId, record);
+    if (refresh) refreshNotesSummaries();
+    return true;
+  }
+  return {
+    get pending() { return pending; },
+    flush,
+    schedule(immediate = false) {
+      if (!notesVenueId) return;
+      pending = true;
+      if (!store.activeUser) {
+        updateNotesSaveBadge(badgeId, null, "Select your name to save");
+        promptForNotesUser();
+        return;
+      }
+      if (immediate) {
+        flush();
+      } else {
+        updateNotesSaveBadge(badgeId, null, "Saving…");
+        clearTimeout(timer);
+        timer = setTimeout(flush, 300);
+      }
+    }
+  };
+}
+
+function refreshNotesSummaries() {
+  renderVenues();
+  refreshVenueModalNav();
+  if (document.getElementById("compareModal").classList.contains("open")) renderCompare();
+}
+
+function promptForNotesUser() {
+  if (notesVenueId && !store.activeUser && !restoringUserModalFocus &&
+      !document.getElementById("userModal").classList.contains("open")) {
+    requireUser("edit this venue's notes or outreach");
   }
 }
 
-document.getElementById("saveOutreachBtn").addEventListener("click", () => {
-  if (!notesVenueId) return;
-  requireUser("update outreach status", () => {
-    const prevRec = store.outreachByVenue[notesVenueId] || {};
-    const nowIso = new Date().toISOString();
-    const nextRec = {
-      ...prevRec,
-      status: document.getElementById("outreachStatus").value,
-      contact: document.getElementById("outreachContact").value.trim(),
-      quote: document.getElementById("outreachQuote").value.trim(),
-      updatedBy: store.activeUser,
-      updatedAt: nowIso
-    };
-    const savedCallSheet = callSheetForStatusSave(notesVenueId, prevRec, store.activeUser, nowIso);
-    if (savedCallSheet) nextRec.callSheet = savedCallSheet;
-    store.outreachByVenue[notesVenueId] = nextRec;
-    saveStore();
-    if (savedCallSheet) syncCallSheetAfterStatusSave(savedCallSheet);
-    renderNotesModalContent();
-    renderAll();
-    showToast(`Saved outreach status as ${store.activeUser}`);
-  });
-});
+function flushNotesAutosaves(refresh = true) {
+  return notesAutosaves.map(autosave => autosave.flush(refresh)).every(Boolean);
+}
 
-document.getElementById("addNoteForm").addEventListener("submit", e => {
-  e.preventDefault();
-  const text = document.getElementById("noteInput").value.trim();
-  if (!text || !notesVenueId) return;
-  requireUser("post a note", () => {
-    const list = store.notesByVenue[notesVenueId] || [];
-    list.push({
-      id: "n_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
-      author: store.activeUser,
-      text,
-      createdAt: new Date().toISOString()
-    });
-    store.notesByVenue[notesVenueId] = list;
-    saveStore();
-    document.getElementById("noteInput").value = "";
-    renderNotesModalContent();
-    renderAll();
-    showToast(`Posted note as ${store.activeUser}`);
+function flushNotesOnLeave(resume) {
+  if (!store.activeUser && notesAutosaves.some(autosave => autosave.pending)) {
+    requireUser("save your changes to this venue", resume);
+    return false;
+  }
+  if (flushNotesAutosaves()) return true;
+  showToast("Couldn't save changes on this device");
+  return false;
+}
+
+function bindNotesTextField(field, autosave) {
+  field.addEventListener("focus", promptForNotesUser);
+  field.addEventListener("input", () => {
+    if (field === personalNoteInput) autoGrowTextarea(field);
+    autosave.schedule();
   });
+  field.addEventListener("blur", () => autosave.flush());
+}
+
+outreachFields.status.addEventListener("change", () => outreachAutosave.schedule(true));
+[outreachFields.contact, outreachFields.quote].forEach(field => bindNotesTextField(field, outreachAutosave));
+document.querySelectorAll("#callSheetBox [data-cs-field]").forEach(field => bindNotesTextField(field, callSheetAutosave));
+bindNotesTextField(personalNoteInput, personalNoteAutosave);
+noteUserPicker.addEventListener("click", () => {
+  if (store.activeUser) openUserModal("Choose who is editing this venue.");
+  else promptForNotesUser();
+});
+["pagehide", "beforeunload"].forEach(event => {
+  window.addEventListener(event, () => flushNotesAutosaves(false));
 });
 
 // ==================== SHARE / COMPARE ====================
 document.getElementById("copyShareBtn").addEventListener("click", async () => {
+  if (!flushNotesAutosaves()) return;
   const payload = {
     users: store.users,
     savedByUser: store.savedByUser,
     hiddenByUser: store.hiddenByUser,
     outreachByVenue: store.outreachByVenue,
-    notesByVenue: store.notesByVenue
+    notesByVenue: store.notesByVenue,
+    personalNotesByUser: store.personalNotesByUser
   };
   const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
   const shareUrl = `${window.location.origin}${window.location.pathname}?style=${ui.layout}#sync=${encoded}`;
@@ -4055,7 +3999,7 @@ document.getElementById("copyShareBtn").addEventListener("click", async () => {
   }
 });
 
-document.getElementById("openCompareBtn").addEventListener("click", () => {
+function renderCompare() {
   const ids = ui.area === "my_shortlist" ? userSavedSet() : allFamilySavedIds();
   const items = VENUES.filter(v => ids.has(v.id));
   document.getElementById("compareTitle").textContent = ui.area === "my_shortlist" && store.activeUser
@@ -4077,7 +4021,7 @@ document.getElementById("openCompareBtn").addEventListener("click", () => {
         ${items.map(v => {
           const savers = usersWhoSaved(v.id);
           const out = store.outreachByVenue[v.id];
-          const notes = store.notesByVenue[v.id] || [];
+          const noteCount = venueNoteCount(v.id);
           return `
             <tr>
               <td><img class="compare-thumb" src="${esc(v.photos[0].url)}" alt="${esc(v.name)}" referrerpolicy="no-referrer" /></td>
@@ -4087,8 +4031,10 @@ document.getElementById("openCompareBtn").addEventListener("click", () => {
               <td>${callSheetCompareHtml(v)}</td>
               <td>
                 ${savers.length ? `<div><strong>Saved by:</strong> ${esc(savers.join(", "))}</div>` : ""}
-                ${out && out.status !== "not_contacted" ? `<div><strong>Status:</strong> ${esc(OUTREACH_LABELS[out.status])}${out.quote ? ` (${esc(out.quote)})` : ""}</div>` : ""}
-                ${notes.length ? `<div><strong>Notes:</strong> ${notes.length}</div>` : ""}
+                ${OUTREACH_LABELS[out?.status] ? `<div><strong>Status:</strong> ${esc(OUTREACH_LABELS[out.status])}</div>` : ""}
+                ${out?.contact ? `<div><strong>Sales contact:</strong> ${esc(out.contact)}</div>` : ""}
+                ${out?.quote ? `<div><strong>Quote:</strong> ${esc(out.quote)}</div>` : ""}
+                ${noteCount ? `<div><strong>Notes:</strong> ${noteCount}</div>` : ""}
                 <a href="${esc(v.officialUrl)}" target="_blank" rel="noopener noreferrer" style="color:var(--accent);font-weight:600;">Visit Official Website ↗</a>
               </td>
             </tr>
@@ -4097,6 +4043,9 @@ document.getElementById("openCompareBtn").addEventListener("click", () => {
       </tbody>
     </table>
   ` : `<div style="padding:16px;color:var(--ink-muted);">No saved venues to compare yet.</div>`;
+}
+document.getElementById("openCompareBtn").addEventListener("click", () => {
+  renderCompare();
   document.getElementById("compareModal").classList.add("open");
 });
 document.getElementById("compareClose").addEventListener("click", () => document.getElementById("compareModal").classList.remove("open"));
@@ -4181,7 +4130,7 @@ function refreshVenueModalNav() {
   const { venueId, element } = activeVenueModal;
   const saved = userSavedSet().has(venueId);
   const hidden = userHiddenSet().has(venueId);
-  const noteCount = (store.notesByVenue[venueId] || []).length;
+  const noteCount = venueNoteCount(venueId);
   const saveButton = element.querySelector('[data-venue-action="save"]');
   const hideButton = element.querySelector('[data-venue-action="hide"]');
   const badge = element.querySelector("[data-venue-note-count]");
@@ -4197,7 +4146,7 @@ function openVenueModal(venueId, panel) {
   const v = VENUES.find(venue => venue.id === venueId);
   if (!v || (activeVenueModal?.panel === panel && activeVenueModal.venueId === venueId)) return;
   const switching = Boolean(activeVenueModal);
-  if (activeVenueModal?.panel === "notes" && !flushCallSheet(() => openVenueModal(venueId, panel))) return;
+  if (activeVenueModal?.panel === "notes" && !flushNotesOnLeave(() => openVenueModal(venueId, panel))) return;
   if (switching) hideVenueModal();
   else venueModalOpener = document.activeElement;
 
@@ -4208,6 +4157,7 @@ function openVenueModal(venueId, panel) {
   activeVenueModal = { venueId, panel, element };
   refreshVenueModalNav();
   element.classList.add("open");
+  if (panel === "notes") autoGrowTextarea(personalNoteInput);
   element.querySelectorAll(".modal-body, .lb-body, .lb-main, .lb-details").forEach(body => { body.scrollTop = 0; });
   element.querySelector(switching ? '[aria-current="page"]' : ".modal-close").focus({ preventScroll: true });
 }
@@ -4217,15 +4167,11 @@ function hideVenueModal() {
   element.classList.remove("open");
   activeVenueModal = null;
   if (panel === "gallery") lbVenueId = null;
-  if (panel === "notes") {
-    notesVenueId = null;
-    closeCallSheet();
-    if (consumeCallSheetDirty()) renderAll();
-  }
+  if (panel === "notes") notesVenueId = null;
 }
 
 function closeVenueModal() {
-  if (!activeVenueModal || (activeVenueModal.panel === "notes" && !flushCallSheet(closeVenueModal))) return;
+  if (!activeVenueModal || (activeVenueModal.panel === "notes" && !flushNotesOnLeave(closeVenueModal))) return;
   hideVenueModal();
   const opener = venueModalOpener?.isConnected && venueModalOpener !== document.body
     ? venueModalOpener
