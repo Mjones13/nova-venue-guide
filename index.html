@@ -2003,7 +2003,58 @@
   .cmp-stamp { grid-column: 1 / -1; margin-top: 4px; font-size: 11px; color: var(--ink-muted); }
 
   /* ==================== LIGHTBOX: PHOTOS LEFT, DETAILS RIGHT ==================== */
-  #lightbox .modal-dialog { max-width: 1140px; max-height: 92%; }
+  #lightbox { --lb-dialog-width: 1140px; }
+  #lightbox .modal-dialog { max-width: var(--lb-dialog-width); max-height: 92%; }
+  #lightbox .modal-header > div:first-child { overflow-wrap: anywhere; }
+  .lb-venue-controls { display: flex; flex: 0 0 auto; align-items: center; gap: 5px; }
+  .lb-venue-position {
+    padding: 3px 6px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--ink-muted);
+    font-size: 11px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .lb-venue-step {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 1px solid var(--ink-muted);
+    border-radius: 50%;
+    background: var(--surface);
+    color: var(--ink);
+    font: 700 26px/1 system-ui, sans-serif;
+    cursor: pointer;
+    transition: transform 150ms ease, background-color 150ms ease;
+  }
+  .lb-venue-step[hidden] { display: none; }
+  .lb-venue-step:disabled { opacity: 0.55; cursor: default; }
+  .lb-venue-step:enabled:hover { background: var(--surface-2); transform: translateY(-2px); }
+  .lb-venue-step:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  @media (min-width: 1260px) {
+    .lb-venue-step {
+      /* Anchor to the overlay so the dialog's overflow does not clip the buttons. */
+      position: absolute;
+      top: 50%;
+      translate: 0 -50%;
+      width: 46px;
+      height: 46px;
+      font-size: 34px;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+    }
+    .lb-venue-step.prev { right: calc(50% + var(--lb-dialog-width) / 2 + 10px); }
+    .lb-venue-step.next { left: calc(50% + var(--lb-dialog-width) / 2 + 10px); }
+  }
+  @media (max-width: 600px) {
+    #lightbox .modal-header { gap: 8px; padding-inline: 12px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .lb-venue-step { transition: none; }
+  }
   .lb-body { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow-y: auto; }
   .lb-main { display: flex; flex-direction: column; min-width: 0; }
   .lb-stage .lb-bg {
@@ -2140,6 +2191,7 @@
   .lbd-ap-min { font-size: 11.5px; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
   .lbd-link { color: var(--accent); font-weight: 650; text-decoration: none; }
   .lbd-link:hover { text-decoration: underline; }
+  .lbd-note .lbd-link { white-space: nowrap; }
   .lbd-desc { margin: 0 0 10px; font-size: 12.5px; line-height: 1.5; color: var(--ink-muted); }
   .lbd-tags { display: flex; flex-wrap: wrap; gap: 5px; }
   @media (max-width: 420px) {
@@ -2301,7 +2353,12 @@
         <h3 class="modal-title" id="lbTitle"></h3>
         <div class="modal-sub" id="lbSub"></div>
       </div>
-      <button type="button" class="modal-close" id="lbClose" aria-label="Close" title="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+      <div class="lb-venue-controls">
+        <button type="button" class="lb-venue-step prev" id="lbVenuePrev" aria-label="Previous venue" aria-keyshortcuts="[ Shift+ArrowLeft" hidden disabled>‹</button>
+        <span class="lb-venue-position" id="lbVenuePosition" role="status" hidden></span>
+        <button type="button" class="lb-venue-step next" id="lbVenueNext" aria-label="Next venue" aria-keyshortcuts="] Shift+ArrowRight" hidden disabled>›</button>
+        <button type="button" class="modal-close" id="lbClose" aria-label="Close" title="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+      </div>
     </div>
     <div class="lb-body">
       <div class="lb-main">
@@ -2899,28 +2956,32 @@ function renderLbDetails(vid) {
   s1.push(lbdRow("Venue type", isHotel ? "All-in-One Hotel + Event Space" : "Standalone Event Center"));
   s1.push(lbdRow("Capacity", `${esc(v.capTag)}${v.fits250 ? "" : `<div class="lbd-note">Tight for 250 seated — confirm layout</div>`}`));
   const sizeComparison = v.ballroomSqFt == null ? "" : ` · ${sqftComparison(v.ballroomSqFt)}`;
-  s1.push(lbdRow("Room size", `${sqftBadgeHtml(v, true)} ${esc(v.roomName)}${esc(sizeComparison)}<div class="lbd-note">${esc(v.sqftNote)}</div>`));
+  const sourceMatch = v.sqftNote.match(/^(.*?)\s*\|\s*(https?:\/\/[^\s|]+)\s*$/is);
+  const sizeNote = sourceMatch
+    ? `${esc(sourceMatch[1])} <a class="lbd-link" href="${esc(sourceMatch[2])}" target="_blank" rel="noopener noreferrer">Source ↗</a>`
+    : esc(v.sqftNote);
+  s1.push(lbdRow("Room size", `${sqftBadgeHtml(v, true)} ${esc(v.roomName)}${esc(sizeComparison)}<div class="lbd-note">${sizeNote}</div>`));
   s1.push(lbdRow("Layout", esc(v.layoutTag)));
   if (cs.dinnerSeats.trim()) s1.push(lbdRow("Dinner seats", `${esc(cs.dinnerSeats.trim())}${LBD_QUOTED}`));
   if (cs.theaterSeats.trim()) s1.push(lbdRow("Theater seats", `${esc(cs.theaterSeats.trim())}${LBD_QUOTED}`));
   sections.push(lbdSec("calendar", "Jan 23 Status &amp; Venue Type", `<div class="lbd-rows">${s1.join("")}</div>`, cs.dateAvailable !== null ? verified : ""));
 
-  // 2. DC airports & location
-  const codes = ["DCA", "IAD", "BWI"];
-  const ap = v.airports || {};
-  const nearest = codes.filter(c => ap[c]).sort((a, b) => ap[a].mins - ap[b].mins)[0];
-  const strip = codes.filter(c => ap[c]).map(c => `
-    <div class="lbd-ap ${c === nearest ? "nearest" : ""}" title="${c}: ${ap[c].miles.toFixed(1)} mi · ~${ap[c].mins} min drive">
-      <span class="lbd-ap-code">${c}${c === nearest ? `<span class="lbd-ap-near">Nearest</span>` : ""}</span>
-      <span class="lbd-ap-mi">${ap[c].miles.toFixed(1)} mi</span>
-      <span class="lbd-ap-min">~${ap[c].mins} min</span>
-    </div>`).join("");
-  const s2 = [
-    lbdRow("Neighborhood", esc(v.neighborhood)),
-    lbdRow("Address", esc(v.address)),
-    lbdRow("Map", `<a class="lbd-link" href="${esc(v.gmapsUrl)}" target="_blank" rel="noopener noreferrer">Google Maps ↗</a>`)
-  ];
-  sections.push(lbdSec("plane", "DC Airports &amp; Location", `<div class="lbd-airports" aria-label="Driving distance to DC airports">${strip}</div><div class="lbd-rows">${s2.join("")}</div>`));
+  // 2. Hotel rooms & breakfast (or nearby hotels)
+  const rr = csRoomRateText(cs);
+  const rooms = [];
+  if (isHotel) {
+    rooms.push(lbdRow("Est. winter wknd", esc(v.estRoomRate)));
+    if (rr) rooms.push(lbdRow("Negotiated", `${esc(/^[$\d,.\s–+]+$/.test(rr) ? rr + "/nt" : rr)}${LBD_QUOTED}`));
+    if (cs.breakfastIncluded === true) rooms.push(lbdRow("Breakfast", `<span class="lbd-pill ok">✓ Included</span>${verified}`));
+    else if (cs.breakfastIncluded === false) rooms.push(lbdRow("Breakfast", `<span class="lbd-pill">Not included</span>${verified}`));
+    else rooms.push(lbdRow("Breakfast", esc(v.breakfastBaseline)));
+  } else {
+    rooms.push(lbdRow("On-site rooms", `Standalone Event Center <span class="lbd-note" style="display:inline">(no on-site guest rooms)</span>`));
+    rooms.push(lbdRow("Nearby hotel", esc(v.nearbyHotelRate)));
+    if (rr) rooms.push(lbdRow("Room block", `${esc(rr)}${LBD_QUOTED}`));
+    if (cs.breakfastIncluded !== null) rooms.push(lbdRow("Breakfast", cs.breakfastIncluded ? `<span class="lbd-pill ok">✓ Included</span>${verified}` : `<span class="lbd-pill">Not included</span>${verified}`));
+  }
+  sections.push(lbdSec("bed", isHotel ? "Hotel Rooms &amp; Breakfast" : "Nearby Hotels", `<div class="lbd-rows">${rooms.join("")}</div>`));
 
   // 3. Pricing & catering
   const s3 = [lbdRow("Published", `${esc(v.priceTag)}<div class="lbd-note">${v.hasActualPrice ? "Published / reported pricing" : "Quote required"}</div>`)];
@@ -2933,28 +2994,28 @@ function renderLbDetails(vid) {
   if (av) s3.push(lbdRow("A/V:", ` ${esc(av)}${cs.avOption ? verified : ""}`, "lbd-av"));
   sections.push(lbdSec("price", "Pricing &amp; Catering", `<div class="lbd-rows">${s3.join("")}</div>`));
 
-  // 4. Parking
-  const s4 = [lbdRow("Baseline", esc(v.parkingBaseline))];
-  if (cs.parkingRate.trim()) s4.push(lbdRow("Guest rate", `${esc(cs.parkingRate.trim())}${LBD_QUOTED}`));
-  if (cs.parkingSpaces.trim()) s4.push(lbdRow("Spaces", `${esc(cs.parkingSpaces.trim())}${LBD_QUOTED}`));
-  sections.push(lbdSec("parking", "Parking", `<div class="lbd-rows">${s4.join("")}</div>`));
+  // 4. DC airports & location
+  const codes = ["DCA", "IAD", "BWI"];
+  const ap = v.airports || {};
+  const nearest = codes.filter(c => ap[c]).sort((a, b) => ap[a].mins - ap[b].mins)[0];
+  const strip = codes.filter(c => ap[c]).map(c => `
+    <div class="lbd-ap ${c === nearest ? "nearest" : ""}" title="${c}: ${ap[c].miles.toFixed(1)} mi · ~${ap[c].mins} min drive">
+      <span class="lbd-ap-code">${c}${c === nearest ? `<span class="lbd-ap-near">Nearest</span>` : ""}</span>
+      <span class="lbd-ap-mi">${ap[c].miles.toFixed(1)} mi</span>
+      <span class="lbd-ap-min">~${ap[c].mins} min</span>
+    </div>`).join("");
+  const location = [
+    lbdRow("Neighborhood", esc(v.neighborhood)),
+    lbdRow("Address", esc(v.address)),
+    lbdRow("Map", `<a class="lbd-link" href="${esc(v.gmapsUrl)}" target="_blank" rel="noopener noreferrer">Google Maps ↗</a>`)
+  ];
+  sections.push(lbdSec("plane", "DC Airports &amp; Location", `<div class="lbd-airports" aria-label="Driving distance to DC airports">${strip}</div><div class="lbd-rows">${location.join("")}</div>`));
 
-  // 5. Hotel rooms & breakfast (or nearby hotels)
-  const rr = csRoomRateText(cs);
-  const s5 = [];
-  if (isHotel) {
-    s5.push(lbdRow("Est. winter wknd", esc(v.estRoomRate)));
-    if (rr) s5.push(lbdRow("Negotiated", `${esc(/^[$\d,.\s–+]+$/.test(rr) ? rr + "/nt" : rr)}${LBD_QUOTED}`));
-    if (cs.breakfastIncluded === true) s5.push(lbdRow("Breakfast", `<span class="lbd-pill ok">✓ Included</span>${verified}`));
-    else if (cs.breakfastIncluded === false) s5.push(lbdRow("Breakfast", `<span class="lbd-pill">Not included</span>${verified}`));
-    else s5.push(lbdRow("Breakfast", esc(v.breakfastBaseline)));
-  } else {
-    s5.push(lbdRow("On-site rooms", `Standalone Event Center <span class="lbd-note" style="display:inline">(no on-site guest rooms)</span>`));
-    s5.push(lbdRow("Nearby hotel", esc(v.nearbyHotelRate)));
-    if (rr) s5.push(lbdRow("Room block", `${esc(rr)}${LBD_QUOTED}`));
-    if (cs.breakfastIncluded !== null) s5.push(lbdRow("Breakfast", cs.breakfastIncluded ? `<span class="lbd-pill ok">✓ Included</span>${verified}` : `<span class="lbd-pill">Not included</span>${verified}`));
-  }
-  sections.push(lbdSec("bed", isHotel ? "Hotel Rooms &amp; Breakfast" : "Nearby Hotels", `<div class="lbd-rows">${s5.join("")}</div>`));
+  // 5. Parking
+  const parking = [lbdRow("Baseline", esc(v.parkingBaseline))];
+  if (cs.parkingRate.trim()) parking.push(lbdRow("Guest rate", `${esc(cs.parkingRate.trim())}${LBD_QUOTED}`));
+  if (cs.parkingSpaces.trim()) parking.push(lbdRow("Spaces", `${esc(cs.parkingSpaces.trim())}${LBD_QUOTED}`));
+  sections.push(lbdSec("parking", "Parking", `<div class="lbd-rows">${parking.join("")}</div>`));
 
   // 6. Space overview & highlights
   const tags = [];
@@ -3493,6 +3554,13 @@ function filterVenues() {
   });
 }
 
+function groupVenuesByArea(venues) {
+  return AREA_META.map(area => ({
+    area,
+    venues: venues.filter(v => v.area === area.id)
+  })).filter(group => group.venues.length);
+}
+
 function telHref(p) {
   const parts = String(p || "").split(/\b(?:ext\.?|x)\s*/i);
   const digits = (parts[0] || "").replace(/[^0-9]/g, "");
@@ -3811,9 +3879,7 @@ function renderVenues() {
   );
 
   let html = "";
-  AREA_META.forEach(am => {
-    const subset = list.filter(v => v.area === am.id);
-    if (!subset.length) return;
+  groupVenuesByArea(list).forEach(({ area: am, venues: subset }) => {
     const expanded = !isSegmentedAll || isFiltered || ui.expandedAreas.has(am.id);
     const preview = subset.filter((v, i) => i < PREVIEW_LIMIT_PER_AREA || v.defaultFormSubmitted);
     const shown = expanded ? subset : preview;
@@ -4417,6 +4483,32 @@ document.getElementById("compareModal").addEventListener("click", e => { if (e.t
 
 // ==================== LIGHTBOX ====================
 let lbVenueId = null;
+let lbVenueList = [];
+let lbVenueIndex = -1;
+const lbVenuePrev = document.getElementById("lbVenuePrev");
+const lbVenueNext = document.getElementById("lbVenueNext");
+const lbVenuePosition = document.getElementById("lbVenuePosition");
+
+function renderLbVenueNav() {
+  const total = lbVenueList.length;
+  lbVenuePosition.hidden = total === 0;
+  lbVenuePosition.textContent = total ? (lbVenueIndex + 1) + " / " + total : "";
+  for (const [button, offset, label] of [[lbVenuePrev, -1, "Previous venue"], [lbVenueNext, 1, "Next venue"]]) {
+    const targetId = lbVenueList[lbVenueIndex + offset];
+    const target = VENUES.find(v => v.id === targetId);
+    button.hidden = total <= 1;
+    button.disabled = !target;
+    button.title = target ? label + ": " + target.name : label;
+    button.setAttribute("aria-label", button.title);
+  }
+}
+
+function stepLbVenue(direction) {
+  const targetId = lbVenueList[lbVenueIndex + direction];
+  if (!lbVenueId || !targetId) return;
+  ui.photoIdx[targetId] = 0;
+  openVenueModal(targetId, "gallery");
+}
 
 function renderLbPhoto() {
   const v = VENUES.find(x => x.id === lbVenueId);
@@ -4435,6 +4527,8 @@ function renderLbPhoto() {
 function openLightbox(vid) { openVenueModal(vid, "gallery"); }
 function renderLightbox(v) {
   lbVenueId = v.id;
+  lbVenueIndex = lbVenueList.indexOf(v.id);
+  renderLbVenueNav();
   document.getElementById("lbTitle").textContent = v.name;
   document.getElementById("lbSub").textContent = `${v.neighborhood} · ${v.type === "hotel" ? "All-in-One Hotel + Event Space" : "Standalone Event Center"} · ${v.locTag}`;
   renderLbDetails(v.id);
@@ -4448,6 +4542,8 @@ function renderLightbox(v) {
   }));
   renderLbPhoto();
 }
+lbVenuePrev.addEventListener("click", () => stepLbVenue(-1));
+lbVenueNext.addEventListener("click", () => stepLbVenue(1));
 document.getElementById("lbPrev").addEventListener("click", () => { if (lbVenueId) { stepGallery(lbVenueId, -1); renderLbPhoto(); } });
 document.getElementById("lbNext").addEventListener("click", () => { if (lbVenueId) { stepGallery(lbVenueId, 1); renderLbPhoto(); } });
 
@@ -4517,9 +4613,15 @@ function openVenueModal(venueId, panel) {
   const v = VENUES.find(venue => venue.id === venueId);
   if (!v || (activeVenueModal?.panel === panel && activeVenueModal.venueId === venueId)) return;
   const switching = Boolean(activeVenueModal);
+  const stepping = panel === "gallery" && activeVenueModal?.panel === "gallery";
+  const focused = document.activeElement;
   if (activeVenueModal?.panel === "notes" && !flushNotesOnLeave(() => openVenueModal(venueId, panel))) return;
-  if (switching) hideVenueModal();
-  else venueModalOpener = document.activeElement;
+  if (switching && !stepping) hideVenueModal();
+  if (!switching) venueModalOpener = focused;
+  if (panel === "gallery" && !stepping) {
+    const filteredIds = groupVenuesByArea(filterVenues()).flatMap(group => group.venues.map(venue => venue.id));
+    lbVenueList = filteredIds.includes(venueId) ? filteredIds : [venueId];
+  }
 
   const view = venuePanels[panel];
   const element = document.getElementById(view.id);
@@ -4530,14 +4632,26 @@ function openVenueModal(venueId, panel) {
   element.classList.add("open");
   if (panel === "notes") autoGrowTextarea(personalNoteInput);
   element.querySelectorAll(".modal-body, .lb-body, .lb-main, .lb-details").forEach(body => { body.scrollTop = 0; });
-  element.querySelector(switching ? '[aria-current="page"]' : ".modal-close").focus({ preventScroll: true });
+  if (!stepping) {
+    element.querySelector(switching ? '[aria-current="page"]' : ".modal-close").focus({ preventScroll: true });
+  } else if (focused === lbVenuePrev && lbVenuePrev.disabled) {
+    lbVenueNext.focus({ preventScroll: true });
+  } else if (focused === lbVenueNext && lbVenueNext.disabled) {
+    lbVenuePrev.focus({ preventScroll: true });
+  } else if (!element.contains(focused)) {
+    element.querySelector(".modal-close").focus({ preventScroll: true });
+  }
 }
 
 function hideVenueModal() {
   const { panel, element } = activeVenueModal;
   element.classList.remove("open");
   activeVenueModal = null;
-  if (panel === "gallery") lbVenueId = null;
+  if (panel === "gallery") {
+    lbVenueId = null;
+    lbVenueList = [];
+    lbVenueIndex = -1;
+  }
   if (panel === "notes") notesVenueId = null;
 }
 
@@ -4844,10 +4958,17 @@ document.addEventListener("keydown", e => {
     if (activeVenueModal) { closeVenueModal(); return; }
     if (ui.mapMode === "full") { setMapMode("split", false); return; }
     document.getElementById("compareModal").classList.remove("open");
-  } else if (!userModalOpen && lbVenueId && e.key === "ArrowLeft") {
-    document.getElementById("lbPrev").click();
-  } else if (!userModalOpen && lbVenueId && e.key === "ArrowRight") {
-    document.getElementById("lbNext").click();
+  } else if (!userModalOpen && lbVenueId && !e.altKey && !e.ctrlKey && !e.metaKey) {
+    if (e.key === "[" || (e.shiftKey && e.key === "ArrowLeft")) {
+      e.preventDefault();
+      stepLbVenue(-1);
+    } else if (e.key === "]" || (e.shiftKey && e.key === "ArrowRight")) {
+      e.preventDefault();
+      stepLbVenue(1);
+    } else if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+      e.preventDefault();
+      document.getElementById(e.key === "ArrowLeft" ? "lbPrev" : "lbNext").click();
+    }
   }
 });
 
