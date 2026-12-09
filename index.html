@@ -3350,8 +3350,10 @@ function renderUserBar() {
   document.getElementById("showHiddenBtn").textContent = `👁 Hidden (${myHidden})`;
   document.getElementById("showHiddenBtn").classList.toggle("active", ui.showHidden);
   const unseenChip = document.getElementById("unseenOnlyBtn");
+  const savedSet = userSavedSet();
+  const hiddenSet = userHiddenSet();
   const seen = userSeenSet();
-  const unseenCount = VENUES.filter(v => !seen.has(v.id)).length;
+  const unseenCount = VENUES.filter(v => !seen.has(v.id) && !savedSet.has(v.id) && !hiddenSet.has(v.id)).length;
   unseenChip.textContent = store.activeUser ? `Unseen (${unseenCount})` : "Unseen Only";
   unseenChip.classList.toggle("active", ui.unseenOnly);
   unseenChip.setAttribute("aria-pressed", String(ui.unseenOnly));
@@ -3418,7 +3420,7 @@ function filterVenues() {
     } else {
       if (isHid) return false;
     }
-    if (ui.unseenOnly && mySeen.has(v.id)) return false;
+    if (ui.unseenOnly && !ui.showHidden && (mySeen.has(v.id) || mySaved.has(v.id) || isHid)) return false;
 
     const isShortlistArea = ui.area === "my_shortlist" || ui.area === "family_shortlist";
     if (ui.showHidden && isShortlistArea) {
@@ -3536,7 +3538,7 @@ function renderCard(v) {
               ${channelBadges}
             </div>
             <div class="gallery-actions-top">
-              <button type="button" class="card-action-pill${isSeen ? " seen" : ""}" data-seen="${v.id}" aria-pressed="${isSeen}">${isSeen ? "✓ Seen" : "Seen"}</button>
+              ${!isSaved ? `<button type="button" class="card-action-pill${isSeen ? " seen" : ""}" data-seen="${v.id}" aria-pressed="${isSeen}">${isSeen ? "✓ Seen" : "Seen"}</button>` : ""}
               ${hideBtnHtml}
               <button type="button" class="card-action-pill ${isSaved ? "saved" : ""}" data-save="${v.id}">${isSaved ? "♥ Saved" : "♡ Save"}</button>
             </div>
@@ -3917,6 +3919,8 @@ document.querySelectorAll(".chip-filter").forEach(btn => {
     if (k === "unseenOnly" && !store.activeUser) {
       requireUser("view your unseen venues", () => {
         ui.unseenOnly = true;
+        ui.showHidden = false;
+        if (ui.area === "my_shortlist") ui.area = "all";
         renderAll();
       });
       return;
@@ -3924,13 +3928,21 @@ document.querySelectorAll(".chip-filter").forEach(btn => {
     if (k === "showHidden" && !store.activeUser) {
       requireUser("view your hidden venues", () => {
         ui.showHidden = true;
+        ui.unseenOnly = false;
         if (ui.area === "my_shortlist" || ui.area === "family_shortlist") ui.area = "all";
         renderAll();
       });
       return;
     }
     ui[k] = !ui[k];
-    if (k === "showHidden" && ui.showHidden && (ui.area === "my_shortlist" || ui.area === "family_shortlist")) ui.area = "all";
+    if (k === "unseenOnly" && ui.unseenOnly) {
+      ui.showHidden = false;
+      if (ui.area === "my_shortlist") ui.area = "all";
+    }
+    if (k === "showHidden" && ui.showHidden) {
+      ui.unseenOnly = false;
+      if (ui.area === "my_shortlist" || ui.area === "family_shortlist") ui.area = "all";
+    }
     btn.classList.toggle("active", ui[k]);
     if (k === "idealSqft") btn.setAttribute("aria-pressed", String(ui[k]));
     renderAll();
@@ -4461,6 +4473,7 @@ function refreshVenueModalNav() {
   seenButton.textContent = seen ? "✓ Seen" : "Seen";
   seenButton.classList.toggle("is-seen", seen);
   seenButton.setAttribute("aria-pressed", String(seen));
+  seenButton.hidden = saved;
   badge.textContent = noteCount || "";
   badge.hidden = !noteCount;
 }
@@ -4617,11 +4630,11 @@ function buildMapPopupHtml(v) {
         </div>
         <div class="map-pop-actions">
           <button type="button" class="map-pop-btn ${isSaved ? "saved" : ""}" onclick="toggleSave('${v.id}')">${isSaved ? "♥ Saved" : "♡ Save"}</button>
-          <button type="button" class="map-pop-btn${isSeen ? " seen" : ""}" aria-pressed="${isSeen}" onclick="toggleSeen('${v.id}')">${isSeen ? "✓ Seen" : "Seen"}</button>
+          ${!isSaved ? `<button type="button" class="map-pop-btn${isSeen ? " seen" : ""}" aria-pressed="${isSeen}" onclick="toggleSeen('${v.id}')">${isSeen ? "✓ Seen" : "Seen"}</button>` : ""}
           <button type="button" class="map-pop-btn" onclick="openNotesModal('${v.id}')">Notes</button>
           <button type="button" class="map-pop-btn" onclick="openContactModal('${v.id}')">Contact</button>
           <a class="map-pop-btn" href="${esc(v.gmapsUrl)}" target="_blank" rel="noopener noreferrer">Google Maps ↗</a>
-          <a class="map-pop-btn primary" href="${esc(v.officialUrl)}" target="_blank" rel="noopener noreferrer">Website ↗</a>
+          <a class="map-pop-btn primary${isSaved ? " span-2" : ""}" href="${esc(v.officialUrl)}" target="_blank" rel="noopener noreferrer">Website ↗</a>
         </div>
       </div>
     </div>
