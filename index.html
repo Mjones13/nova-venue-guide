@@ -3777,6 +3777,10 @@ function matchesVenueQuery(v, query) {
   return remaining.every(token => activity.includes(token));
 }
 
+function isShortlistArea(area) {
+  return area === "my_shortlist" || area === "family_shortlist";
+}
+
 function filterVenues() {
   const query = ui.search.trim() ? venueQuery(ui.search) : null;
   const mySaved = userSavedSet();
@@ -3789,8 +3793,7 @@ function filterVenues() {
     if (ui.ring !== "all" && v.ring !== ui.ring) return false;
     if (ui.unseenOnly && !ui.showHidden && (mySeen.has(v.id) || mySaved.has(v.id))) return false;
 
-    const isShortlistArea = ui.area === "my_shortlist" || ui.area === "family_shortlist";
-    if (ui.showHidden && isShortlistArea) {
+    if (ui.showHidden && isShortlistArea(ui.area)) {
       // Hidden view always spans every area so hidden venues never vanish behind a shortlist scope
     } else if (ui.area === "my_shortlist") {
       if (!mySaved.has(v.id)) return false;
@@ -3820,17 +3823,18 @@ function filterVenues() {
   });
 }
 
-function venueListPriority(venue) {
+function venueListPriority(venue, groupAwaitingQuotes = false) {
   const status = effectiveOutreachStatus(venue);
-  if (status === "acknowledged_awaiting_quote") return -1;
+  if (groupAwaitingQuotes && status === "acknowledged_awaiting_quote") return -1;
   return status === "ruled_out" ? 1 : 0;
 }
 
-function compareVenuePriority(a, b) {
+function compareRuledOutLast(a, b) {
   return venueListPriority(a) - venueListPriority(b);
 }
 
 function groupVenuesForDisplay(venues) {
+  const groupAwaitingQuotes = isShortlistArea(ui.area);
   const groups = [];
   const awaitingQuotes = [];
   const ruledOut = [];
@@ -3838,7 +3842,7 @@ function groupVenuesForDisplay(venues) {
     const eligible = [];
     for (const venue of venues) {
       if (venue.area !== area.id) continue;
-      const priority = venueListPriority(venue);
+      const priority = venueListPriority(venue, groupAwaitingQuotes);
       if (priority === -1) awaitingQuotes.push(venue);
       else if (priority === 1) ruledOut.push(venue);
       else eligible.push(venue);
@@ -4365,7 +4369,7 @@ function renderTopSearch() {
   }
   const query = venueQuery(ui.search);
   const matches = VENUES.filter(v => matchesVenueQuery(v, query))
-    .sort((a, b) => compareVenuePriority(a, b) || venueNameRank(a, query) - venueNameRank(b, query));
+    .sort((a, b) => compareRuledOutLast(a, b) || venueNameRank(a, query) - venueNameRank(b, query));
   const saved = userSavedSet();
   const hidden = userHiddenSet();
   topSearchResults.innerHTML = matches.slice(0, TOP_SEARCH_LIMIT).map(v => {
@@ -4905,7 +4909,7 @@ document.getElementById("copyShareBtn").addEventListener("click", async () => {
 
 function renderCompare() {
   const ids = ui.area === "my_shortlist" ? userSavedSet() : allFamilySavedIds();
-  const items = VENUES.filter(v => ids.has(v.id)).sort(compareVenuePriority);
+  const items = VENUES.filter(v => ids.has(v.id)).sort(compareRuledOutLast);
   document.getElementById("compareTitle").textContent = ui.area === "my_shortlist" && store.activeUser
     ? `${store.activeUser}'s Shortlist Comparison (${items.length})`
     : `All Family Shortlist Comparison (${items.length})`;
@@ -5372,7 +5376,7 @@ function focusVenueOnMap(vid) {
 
 function exportKml() {
   const list = lastFilteredForMap.length ? [...lastFilteredForMap] : filterVenues();
-  list.sort(compareVenuePriority);
+  list.sort(compareRuledOutLast);
   const xmlEsc = s => String(s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
   const placemarks = list.map(v => `
     <Placemark>
