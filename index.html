@@ -25,6 +25,9 @@
     --ok-bg: rgba(22, 163, 74, 0.13);
     --ok-border: rgba(22, 163, 74, 0.42);
     --call-ink: #166534;
+    --seen-bg: #d7f5ee;
+    --seen-border: #79c8b8;
+    --seen-ink: #115e59;
     --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
     --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
     --radius: 12px;
@@ -57,6 +60,9 @@
     --ok-bg: rgba(34, 197, 94, 0.15);
     --ok-border: rgba(34, 197, 94, 0.45);
     --call-ink: #86efac;
+    --seen-bg: #143d39;
+    --seen-border: #4e9184;
+    --seen-ink: #abf5e6;
     --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
     --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.42);
     --panel: #1d2129;
@@ -484,7 +490,7 @@
     color: #ffffff !important;
   }
   .map-pop-btn.saved { background: #e11d48; border-color: #e11d48; color: #ffffff !important; }
-  .map-pop-btn.span-2 { grid-column: 1 / -1; }
+  .map-pop-btn.seen { background: var(--seen-bg); border-color: var(--seen-border); color: var(--seen-ink) !important; }
   [data-theme="dark"] .leaflet-tile-pane {
     filter: invert(100%) hue-rotate(180deg) brightness(94%) contrast(90%) saturate(85%);
   }
@@ -753,6 +759,7 @@
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
   }
   .card:hover { border-color: var(--border-strong); box-shadow: var(--shadow-md); }
+  .card.is-seen { border-color: color-mix(in srgb, var(--seen-border) 55%, var(--border)); }
   .card.is-hidden-view { opacity: 0.85; border-style: dashed; }
 
   .gallery-stage {
@@ -810,6 +817,7 @@
   .gallery-badge, .gallery-status-badge {
     pointer-events: auto;
     max-width: 100%;
+    overflow-wrap: anywhere;
     padding: 3px 9px;
     border-radius: 999px;
     font-size: 10.5px;
@@ -820,7 +828,6 @@
   .gallery-badge.highlight { background: var(--accent); color: var(--accent-fg); }
   .gallery-status-badge {
     overflow: hidden;
-    overflow-wrap: anywhere;
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
@@ -865,14 +872,15 @@
     display: inline-flex;
     flex: none;
     align-items: center;
-    gap: 5px;
+    gap: 4px;
     pointer-events: auto;
   }
   .card-action-pill {
     appearance: none;
     border: none;
     border-radius: 999px;
-    padding: 4px 9px;
+    min-height: 26px;
+    padding: 4px 7px;
     font-size: 11px;
     font-weight: 700;
     background: rgba(15, 23, 42, 0.8);
@@ -883,6 +891,11 @@
   }
   .card-action-pill:hover { background: rgba(15, 23, 42, 0.96); }
   .card-action-pill.saved { background: #e11d48; }
+  .card-action-pill.seen {
+    background: var(--seen-bg);
+    color: var(--seen-ink);
+    box-shadow: inset 0 0 0 1px var(--seen-border);
+  }
   .card-action-pill.hide-btn { background: rgba(15, 23, 42, 0.72); }
   .card-action-pill.hide-btn:hover { background: #b91c1c; }
   .card-action-pill.unhide-btn { background: #0f766e; }
@@ -1417,6 +1430,11 @@
     background: var(--no-bg);
     border-color: var(--no-border);
     color: var(--no-ink);
+  }
+  .venue-nav-actions .is-seen, .venue-nav-actions .is-seen:hover {
+    background: var(--seen-bg);
+    border-color: var(--seen-border);
+    color: var(--seen-ink);
   }
   @media (max-width: 480px) {
     .modal-footer { padding: 8px; }
@@ -2218,6 +2236,7 @@
     <button type="button" class="chip-filter" data-filter="strongGathering">Strong Gathering / Atrium</button>
     <button type="button" class="chip-filter" data-filter="hasActivity">Contacted / Has Notes</button>
     <button type="button" class="chip-filter" data-filter="hideFlagged">Hide Jan 23 Conflicts</button>
+    <button type="button" class="chip-filter" data-filter="unseenOnly" id="unseenOnlyBtn" aria-pressed="false">Unseen Only</button>
     <button type="button" class="chip-filter" data-filter="showHidden" id="showHiddenBtn">👁 Hidden (0)</button>
     <span class="results-count" id="resultsCount"></span>
   </div>
@@ -3007,6 +3026,7 @@ function defaultStore() {
     activeUser: null,
     savedByUser: {},     // { userName: [venueId, ...] }
     hiddenByUser: {},    // { userName: [venueId, ...] }
+    seenByUser: Object.create(null), // { userName: [venueId, ...] }
     outreachByVenue: {}, // { venueId: { status, contact, quote, callSheet, formSubmitted, formRef, emailSent, updatedBy, updatedAt } }
     notesByVenue: {},    // { venueId: [{ id, author, text, createdAt }] }
     personalNotesByUser: Object.create(null) // { userName: { venueId: { text, updatedAt } } }
@@ -3024,6 +3044,7 @@ function loadStore() {
       store.activeUser = parsed.activeUser && store.users.includes(parsed.activeUser) ? parsed.activeUser : null;
       store.savedByUser = parsed.savedByUser || {};
       store.hiddenByUser = parsed.hiddenByUser || {};
+      Object.assign(store.seenByUser, parsed.seenByUser || {});
       store.outreachByVenue = parsed.outreachByVenue || {};
       store.notesByVenue = parsed.notesByVenue || {};
       for (const [user, notes] of Object.entries(parsed.personalNotesByUser || {})) {
@@ -3066,6 +3087,16 @@ function mergeExternalPayload(payload) {
     (ids || []).forEach(id => { if (!cur.has(id)) { cur.add(id); mergedAny = true; } });
     store.hiddenByUser[u] = [...cur];
   });
+  for (const [user, ids] of Object.entries(payload.seenByUser || {})) {
+    if (!Array.isArray(ids)) continue;
+    const current = userSeenSet(user);
+    const previousSize = current.size;
+    ids.forEach(id => current.add(id));
+    if (current.size > previousSize) {
+      store.seenByUser[user] = [...current];
+      mergedAny = true;
+    }
+  }
   Object.entries(payload.outreachByVenue || {}).forEach(([vid, rec]) => {
     const merged = mergeOutreachRecord(store.outreachByVenue[vid], rec);
     if (merged) {
@@ -3110,6 +3141,7 @@ const ui = {
   strongGathering: false,
   hasActivity: false,
   hideFlagged: false,
+  unseenOnly: false,
   showHidden: false,
   expandedAreas: new Set(),
   photoIdx: {}
@@ -3213,6 +3245,10 @@ function userSavedSet(user = store.activeUser) {
 function userHiddenSet(user = store.activeUser) {
   return new Set(user ? (store.hiddenByUser[user] || []) : []);
 }
+function userSeenSet(user = store.activeUser) {
+  const ids = store.seenByUser[user];
+  return new Set(user && Array.isArray(ids) ? ids : []);
+}
 function usersWhoSaved(vid) {
   return store.users.filter(u => (store.savedByUser[u] || []).includes(vid));
 }
@@ -3245,14 +3281,14 @@ function selectUser(name) {
   saveStore();
   const saved = flushNotesAutosaves();
   closeUserModal();
+  if (notesVenueId) refreshNotesUser();
+  renderAll();
+  if (saved) showToast(`Now acting as ${finalName}`);
   if (pendingAction) {
     const fn = pendingAction;
     pendingAction = null;
     fn();
   }
-  if (notesVenueId) refreshNotesUser();
-  renderAll();
-  if (saved) showToast(`Now acting as ${finalName}`);
 }
 
 // Toast helper
@@ -3290,7 +3326,7 @@ function renderUserBar() {
   } else {
     topBtn.textContent = "👤 Select Name ▾";
     topBtn.className = "top-btn user-needed";
-    label.textContent = "Select your name to Save, Hide, or Add Notes:";
+    label.textContent = "Select your name to Save, Hide, Mark Seen, or Add Notes:";
   }
 
   const chips = document.getElementById("userChips");
@@ -3303,7 +3339,7 @@ function renderUserBar() {
     btn.addEventListener("click", () => selectUser(btn.dataset.pickUser));
   });
 
-  // Update shortlist & hidden counts
+  // Update shortlist and personal filter counts
   const mySaved = userSavedSet().size;
   const famSaved = allFamilySavedIds().size;
   const myHidden = userHiddenSet().size;
@@ -3313,6 +3349,12 @@ function renderUserBar() {
   document.getElementById("topFamilyBtn").classList.toggle("active", ui.area === "family_shortlist");
   document.getElementById("showHiddenBtn").textContent = `👁 Hidden (${myHidden})`;
   document.getElementById("showHiddenBtn").classList.toggle("active", ui.showHidden);
+  const unseenChip = document.getElementById("unseenOnlyBtn");
+  const seen = userSeenSet();
+  const unseenCount = VENUES.filter(v => !seen.has(v.id)).length;
+  unseenChip.textContent = store.activeUser ? `Unseen (${unseenCount})` : "Unseen Only";
+  unseenChip.classList.toggle("active", ui.unseenOnly);
+  unseenChip.setAttribute("aria-pressed", String(ui.unseenOnly));
 
   document.querySelectorAll("#styleSwitcher .seg-btn").forEach(b => {
     b.classList.toggle("active", b.dataset.layout === ui.layout);
@@ -3366,6 +3408,7 @@ function filterVenues() {
   const q = ui.search.trim().toLowerCase();
   const mySaved = userSavedSet();
   const myHidden = userHiddenSet();
+  const mySeen = userSeenSet();
   const famSaved = allFamilySavedIds();
 
   return VENUES.filter(v => {
@@ -3375,6 +3418,7 @@ function filterVenues() {
     } else {
       if (isHid) return false;
     }
+    if (ui.unseenOnly && mySeen.has(v.id)) return false;
 
     const isShortlistArea = ui.area === "my_shortlist" || ui.area === "family_shortlist";
     if (ui.showHidden && isShortlistArea) {
@@ -3440,6 +3484,7 @@ function renderCard(v) {
   const cur = photos[idx] || photos[0];
   const isSaved = userSavedSet().has(v.id);
   const isHidden = userHiddenSet().has(v.id);
+  const isSeen = userSeenSet().has(v.id);
   const noteCount = venueNoteCount(v.id);
   const out = store.outreachByVenue[v.id];
   const channelBadges = channelBadgesHtml(effectiveFormStatus(v, out), true);
@@ -3481,7 +3526,7 @@ function renderCard(v) {
     : `<button type="button" class="card-action-pill hide-btn" data-hide="${v.id}" title="Hide from your list">✕ Hide</button>`;
 
   return `
-    <article class="card ${isHidden ? "is-hidden-view" : ""}" data-card-id="${v.id}">
+    <article class="card${isHidden ? " is-hidden-view" : ""}${isSeen ? " is-seen" : ""}" data-card-id="${v.id}">
       <div class="media-col">
         <div class="gallery-stage" data-swipe-vid="${v.id}">
           <div class="gallery-top-badges">
@@ -3491,6 +3536,7 @@ function renderCard(v) {
               ${channelBadges}
             </div>
             <div class="gallery-actions-top">
+              <button type="button" class="card-action-pill${isSeen ? " seen" : ""}" data-seen="${v.id}" aria-pressed="${isSeen}">${isSeen ? "✓ Seen" : "Seen"}</button>
               ${hideBtnHtml}
               <button type="button" class="card-action-pill ${isSaved ? "saved" : ""}" data-save="${v.id}">${isSaved ? "♥ Saved" : "♡ Save"}</button>
             </div>
@@ -3608,6 +3654,29 @@ function toggleHide(vid) {
   });
 }
 
+function toggleSeen(vid) {
+  const marker = markerById[vid];
+  const popupWasOpen = ui.mapMode !== "off" && marker?.isPopupOpen();
+  const popupWasPinned = popupWasOpen && pinnedMapPopupMarker === marker;
+  requireUser("mark venues as seen", () => {
+    const user = store.activeUser;
+    const seen = userSeenSet(user);
+    const wasSeen = seen.has(vid);
+    if (wasSeen) seen.delete(vid);
+    else seen.add(vid);
+    store.seenByUser[user] = [...seen];
+    saveStore();
+    renderAll();
+    const refreshedMarker = markerById[vid];
+    if (popupWasOpen && refreshedMarker) {
+      if (popupWasPinned) pinnedMapPopupMarker = refreshedMarker;
+      refreshedMarker.openPopup();
+    }
+    const v = VENUES.find(venue => venue.id === vid);
+    showToast(`${wasSeen ? "Unmarked" : "Marked"} "${v.name}" as seen`);
+  });
+}
+
 function bindEvents(container) {
   container.querySelectorAll("[data-nav]").forEach(btn => {
     btn.addEventListener("click", e => {
@@ -3646,6 +3715,12 @@ function bindEvents(container) {
     btn.addEventListener("click", e => {
       e.stopPropagation();
       toggleHide(btn.dataset.hide);
+    });
+  });
+  container.querySelectorAll("[data-seen]").forEach(btn => {
+    btn.addEventListener("click", e => {
+      e.stopPropagation();
+      toggleSeen(btn.dataset.seen);
     });
   });
   container.querySelectorAll("[data-focus-map]").forEach(btn => {
@@ -3699,7 +3774,7 @@ function renderVenues() {
   const isFiltered = Boolean(
     ui.venueType !== "all" || ui.search.trim() || ui.fits250 || ui.idealSqft ||
     ui.actualPriceOnly || ui.outsideCateringOnly || ui.strongGathering || ui.hasActivity ||
-    ui.hideFlagged || ui.showHidden
+    ui.hideFlagged || ui.showHidden || ui.unseenOnly
   );
 
   let html = "";
@@ -3839,6 +3914,13 @@ document.getElementById("searchInput").addEventListener("input", e => {
 document.querySelectorAll(".chip-filter").forEach(btn => {
   btn.addEventListener("click", () => {
     const k = btn.dataset.filter;
+    if (k === "unseenOnly" && !store.activeUser) {
+      requireUser("view your unseen venues", () => {
+        ui.unseenOnly = true;
+        renderAll();
+      });
+      return;
+    }
     if (k === "showHidden" && !store.activeUser) {
       requireUser("view your hidden venues", () => {
         ui.showHidden = true;
@@ -4218,6 +4300,7 @@ document.getElementById("copyShareBtn").addEventListener("click", async () => {
     users: store.users,
     savedByUser: store.savedByUser,
     hiddenByUser: store.hiddenByUser,
+    seenByUser: store.seenByUser,
     outreachByVenue: store.outreachByVenue,
     notesByVenue: store.notesByVenue,
     personalNotesByUser: store.personalNotesByUser
@@ -4352,6 +4435,7 @@ function renderVenueModalNav(venueId, activePanel) {
     <div class="venue-nav-views" role="group" aria-label="Venue views">${views}</div>
     <div class="venue-nav-actions" role="group" aria-label="Venue actions">
       <a class="sub-btn" href="${esc(v.gmapsUrl)}" target="_blank" rel="noopener noreferrer">Google Maps ↗</a>
+      <button type="button" class="sub-btn" data-venue-action="seen"></button>
       <button type="button" class="sub-btn" data-venue-action="hide"></button>
       <button type="button" class="sub-btn" data-venue-action="save"></button>
       <a class="visit-btn compact" href="${esc(v.officialUrl)}" target="_blank" rel="noopener noreferrer">Website ↗</a>
@@ -4364,14 +4448,19 @@ function refreshVenueModalNav() {
   const { venueId, element } = activeVenueModal;
   const saved = userSavedSet().has(venueId);
   const hidden = userHiddenSet().has(venueId);
+  const seen = userSeenSet().has(venueId);
   const noteCount = venueNoteCount(venueId);
   const saveButton = element.querySelector('[data-venue-action="save"]');
   const hideButton = element.querySelector('[data-venue-action="hide"]');
+  const seenButton = element.querySelector('[data-venue-action="seen"]');
   const badge = element.querySelector("[data-venue-note-count]");
   saveButton.textContent = saved ? "♥ Saved" : "♡ Save";
   saveButton.classList.toggle("is-saved", saved);
   saveButton.setAttribute("aria-pressed", String(saved));
   hideButton.textContent = hidden ? "↩ Unhide" : "✕ Hide";
+  seenButton.textContent = seen ? "✓ Seen" : "Seen";
+  seenButton.classList.toggle("is-seen", seen);
+  seenButton.setAttribute("aria-pressed", String(seen));
   badge.textContent = noteCount || "";
   badge.hidden = !noteCount;
 }
@@ -4427,6 +4516,7 @@ Object.values(venuePanels).forEach(view => {
     if (button.dataset.venuePanel) venuePanels[button.dataset.venuePanel].open(venueId);
     if (button.dataset.venueAction === "save") toggleSave(venueId);
     if (button.dataset.venueAction === "hide") toggleHide(venueId);
+    if (button.dataset.venueAction === "seen") toggleSeen(venueId);
   });
 });
 
@@ -4513,6 +4603,7 @@ function updateMapBasemap() {
 
 function buildMapPopupHtml(v) {
   const isSaved = userSavedSet().has(v.id);
+  const isSeen = userSeenSet().has(v.id);
   const priceCls = v.hasActualPrice ? "price-actual" : "price-quote";
   return `
     <div>
@@ -4526,10 +4617,11 @@ function buildMapPopupHtml(v) {
         </div>
         <div class="map-pop-actions">
           <button type="button" class="map-pop-btn ${isSaved ? "saved" : ""}" onclick="toggleSave('${v.id}')">${isSaved ? "♥ Saved" : "♡ Save"}</button>
+          <button type="button" class="map-pop-btn${isSeen ? " seen" : ""}" aria-pressed="${isSeen}" onclick="toggleSeen('${v.id}')">${isSeen ? "✓ Seen" : "Seen"}</button>
           <button type="button" class="map-pop-btn" onclick="openNotesModal('${v.id}')">Notes</button>
           <button type="button" class="map-pop-btn" onclick="openContactModal('${v.id}')">Contact</button>
           <a class="map-pop-btn" href="${esc(v.gmapsUrl)}" target="_blank" rel="noopener noreferrer">Google Maps ↗</a>
-          <a class="map-pop-btn primary span-2" href="${esc(v.officialUrl)}" target="_blank" rel="noopener noreferrer">Website ↗</a>
+          <a class="map-pop-btn primary" href="${esc(v.officialUrl)}" target="_blank" rel="noopener noreferrer">Website ↗</a>
         </div>
       </div>
     </div>
