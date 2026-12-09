@@ -3809,11 +3809,28 @@ function filterVenues() {
   });
 }
 
-function groupVenuesByArea(venues) {
-  return AREA_META.map(area => ({
-    area,
-    venues: venues.filter(v => v.area === area.id)
-  })).filter(group => group.venues.length);
+function isVenueRuledOut(venue) {
+  return effectiveOutreachStatus(venue) === "ruled_out";
+}
+
+function compareRuledOutLast(a, b) {
+  return Number(isVenueRuledOut(a)) - Number(isVenueRuledOut(b));
+}
+
+function groupVenuesForDisplay(venues) {
+  const groups = [];
+  const ruledOut = [];
+  for (const area of AREA_META) {
+    const eligible = [];
+    for (const venue of venues) {
+      if (venue.area === area.id) {
+        (isVenueRuledOut(venue) ? ruledOut : eligible).push(venue);
+      }
+    }
+    if (eligible.length) groups.push({ area, venues: eligible });
+  }
+  if (ruledOut.length) groups.push({ area: null, venues: ruledOut });
+  return groups;
 }
 
 function telHref(p) {
@@ -4159,26 +4176,27 @@ function renderVenues() {
   );
 
   let html = "";
-  groupVenuesByArea(list).forEach(({ area: am, venues: subset }) => {
-    const expanded = !isSegmentedAll || isFiltered || ui.expandedAreas.has(am.id);
+  groupVenuesForDisplay(list).forEach(({ area, venues: subset }) => {
+    const label = area?.label ?? "Ruled Out";
+    const expanded = !area || !isSegmentedAll || isFiltered || ui.expandedAreas.has(area.id);
     const preview = subset.filter((v, i) => i < PREVIEW_LIMIT_PER_AREA || v.defaultFormSubmitted);
     const shown = expanded ? subset : preview;
     const remaining = subset.length - shown.length;
 
-    const headerAction = isSegmentedAll && !isFiltered && preview.length < subset.length
-      ? `<button type="button" class="expand-area-btn" data-toggle-area="${am.id}">${expanded ? "Show fewer" : `Show all ${subset.length} in ${am.label.split(",")[0]}`}</button>`
+    const headerAction = area && isSegmentedAll && !isFiltered && preview.length < subset.length
+      ? `<button type="button" class="expand-area-btn" data-toggle-area="${area.id}">${expanded ? "Show fewer" : `Show all ${subset.length} in ${label.split(",")[0]}`}</button>`
       : "";
 
-    const footerAction = remaining > 0
-      ? `<div class="show-more-wrap"><button type="button" class="show-more-btn" data-toggle-area="${am.id}">Show +${remaining} more indoor venues in ${esc(am.label)} (${subset.length} total)</button></div>`
+    const footerAction = area && remaining > 0
+      ? `<div class="show-more-wrap"><button type="button" class="show-more-btn" data-toggle-area="${area.id}">Show +${remaining} more indoor venues in ${esc(label)} (${subset.length} total)</button></div>`
       : "";
 
     html += `
       <section class="area-section">
         <div class="area-section-heading">
           <div class="area-heading-left">
-            <h2>${esc(am.label)} (${subset.length})</h2>
-            <div class="area-meta">${esc(am.sub)}</div>
+            <h2>${esc(label)} (${subset.length})</h2>
+            ${area ? `<div class="area-meta">${esc(area.sub)}</div>` : ""}
           </div>
           ${headerAction}
         </div>
@@ -4329,7 +4347,7 @@ function renderTopSearch() {
   }
   const query = venueQuery(ui.search);
   const matches = VENUES.filter(v => matchesVenueQuery(v, query))
-    .sort((a, b) => venueNameRank(a, query) - venueNameRank(b, query));
+    .sort((a, b) => compareRuledOutLast(a, b) || venueNameRank(a, query) - venueNameRank(b, query));
   const saved = userSavedSet();
   const hidden = userHiddenSet();
   topSearchResults.innerHTML = matches.slice(0, TOP_SEARCH_LIMIT).map(v => {
@@ -4865,7 +4883,7 @@ document.getElementById("copyShareBtn").addEventListener("click", async () => {
 
 function renderCompare() {
   const ids = ui.area === "my_shortlist" ? userSavedSet() : allFamilySavedIds();
-  const items = VENUES.filter(v => ids.has(v.id));
+  const items = VENUES.filter(v => ids.has(v.id)).sort(compareRuledOutLast);
   document.getElementById("compareTitle").textContent = ui.area === "my_shortlist" && store.activeUser
     ? `${store.activeUser}'s Shortlist Comparison (${items.length})`
     : `All Family Shortlist Comparison (${items.length})`;
@@ -5062,7 +5080,7 @@ function openVenueModal(venueId, panel) {
   if (switching && !stepping) hideVenueModal();
   if (!switching) venueModalOpener = focused;
   if (panel === "gallery" && !stepping) {
-    const filteredIds = groupVenuesByArea(filterVenues()).flatMap(group => group.venues.map(venue => venue.id));
+    const filteredIds = groupVenuesForDisplay(filterVenues()).flatMap(group => group.venues.map(venue => venue.id));
     lbVenueList = filteredIds.includes(venueId) ? filteredIds : [venueId];
   }
 
@@ -5331,7 +5349,8 @@ function focusVenueOnMap(vid) {
 }
 
 function exportKml() {
-  const list = lastFilteredForMap.length ? lastFilteredForMap : filterVenues();
+  const list = lastFilteredForMap.length ? [...lastFilteredForMap] : filterVenues();
+  list.sort(compareRuledOutLast);
   const xmlEsc = s => String(s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
   const placemarks = list.map(v => `
     <Placemark>
