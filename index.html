@@ -2695,6 +2695,7 @@
               <option value="called_voicemail">📥 Reached Out — Voicemail</option>
               <option value="no_response">🔕 Reached Out — No Response</option>
               <option value="waiting_quote">⏳ Waiting on Quote</option>
+              <option value="acknowledged_awaiting_quote">Acknowledged - Awaiting Quotes</option>
               <option value="called_no_quote">💬 Reached Out — No Quote</option>
               <option value="quote_received">✅ Quote Received</option>
               <option value="tour_scheduled">🗓 Tour Scheduled</option>
@@ -3218,6 +3219,7 @@ const OUTREACH_LABELS = {
   called_no_quote: "💬 Reached Out — No Quote",
   reached_out: "📞 Reached Out",
   waiting_quote: "⏳ Waiting on Quote",
+  acknowledged_awaiting_quote: "Acknowledged - Awaiting Quotes",
   quote_received: "✅ Quote Received",
   tour_scheduled: "🗓 Tour Scheduled",
   ruled_out: "🚫 Ruled Out"
@@ -3227,11 +3229,19 @@ const OUTREACH_STATUS_TONES = {
   tour_scheduled: "status-green",
   called_answered: "status-green",
   waiting_quote: "status-amber",
+  acknowledged_awaiting_quote: "status-amber",
   ruled_out: "status-red"
 };
 
+const ACKNOWLEDGED_QUOTE_REQUESTS = new Set(["sheraton-reston", "hilton-national-landing"]);
+
 function effectiveOutreachStatus(v) {
-  return v.jan23Status === "ruled_out" ? "ruled_out" : store.outreachByVenue[v.id]?.status;
+  if (v.jan23Status === "ruled_out") return "ruled_out";
+  const saved = store.outreachByVenue[v.id]?.status;
+  if (ACKNOWLEDGED_QUOTE_REQUESTS.has(v.id) && !["quote_received", "tour_scheduled", "ruled_out"].includes(saved)) {
+    return "acknowledged_awaiting_quote";
+  }
+  return saved;
 }
 
 function venueOutreachLabel(status, detail) {
@@ -3759,11 +3769,16 @@ function matchesVenueQuery(v, query) {
     .map(n => [n.text, n.author].join(" "));
   const out = store.outreachByVenue[v.id];
   const { formRef } = effectiveFormStatus(v, out);
+  const status = effectiveOutreachStatus(v);
   const activity = normalizeVenueSearch([
-    ...notes, effectiveOutreachStatus(v), v.jan23StatusReason,
+    ...notes, status, venueOutreachLabel(status), v.jan23StatusReason,
     out?.contact, out?.quote, formRef, callSheetSearchText(out)
   ].join(" "));
   return remaining.every(token => activity.includes(token));
+}
+
+function isShortlistArea(area) {
+  return area === "my_shortlist" || area === "family_shortlist";
 }
 
 function filterVenues() {
@@ -3778,8 +3793,7 @@ function filterVenues() {
     if (ui.ring !== "all" && v.ring !== ui.ring) return false;
     if (ui.unseenOnly && !ui.showHidden && (mySeen.has(v.id) || mySaved.has(v.id))) return false;
 
-    const isShortlistArea = ui.area === "my_shortlist" || ui.area === "family_shortlist";
-    if (ui.showHidden && isShortlistArea) {
+    if (ui.showHidden && isShortlistArea(ui.area)) {
       // Hidden view always spans every area so hidden venues never vanish behind a shortlist scope
     } else if (ui.area === "my_shortlist") {
       if (!mySaved.has(v.id)) return false;
@@ -3809,27 +3823,36 @@ function filterVenues() {
   });
 }
 
-function isVenueRuledOut(venue) {
-  return effectiveOutreachStatus(venue) === "ruled_out";
+function venueListPriority(venue, groupAwaitingQuotes = false) {
+  const status = effectiveOutreachStatus(venue);
+  if (groupAwaitingQuotes && status === "acknowledged_awaiting_quote") return -1;
+  return status === "ruled_out" ? 1 : 0;
 }
 
 function compareRuledOutLast(a, b) {
-  return Number(isVenueRuledOut(a)) - Number(isVenueRuledOut(b));
+  return venueListPriority(a) - venueListPriority(b);
 }
 
 function groupVenuesForDisplay(venues) {
+  const groupAwaitingQuotes = isShortlistArea(ui.area);
   const groups = [];
+  const awaitingQuotes = [];
   const ruledOut = [];
   for (const area of AREA_META) {
     const eligible = [];
     for (const venue of venues) {
-      if (venue.area === area.id) {
-        (isVenueRuledOut(venue) ? ruledOut : eligible).push(venue);
-      }
+      if (venue.area !== area.id) continue;
+      const priority = venueListPriority(venue, groupAwaitingQuotes);
+      if (priority === -1) awaitingQuotes.push(venue);
+      else if (priority === 1) ruledOut.push(venue);
+      else eligible.push(venue);
     }
-    if (eligible.length) groups.push({ area, venues: eligible });
+    if (eligible.length) groups.push({ area, label: area.label, venues: eligible });
   }
-  if (ruledOut.length) groups.push({ area: null, venues: ruledOut });
+  if (awaitingQuotes.length) {
+    groups.unshift({ area: null, label: OUTREACH_LABELS.acknowledged_awaiting_quote, venues: awaitingQuotes });
+  }
+  if (ruledOut.length) groups.push({ area: null, label: "Ruled Out", venues: ruledOut });
   return groups;
 }
 
@@ -4176,8 +4199,7 @@ function renderVenues() {
   );
 
   let html = "";
-  groupVenuesForDisplay(list).forEach(({ area, venues: subset }) => {
-    const label = area?.label ?? "Ruled Out";
+  groupVenuesForDisplay(list).forEach(({ area, label, venues: subset }) => {
     const expanded = !area || !isSegmentedAll || isFiltered || ui.expandedAreas.has(area.id);
     const preview = subset.filter((v, i) => i < PREVIEW_LIMIT_PER_AREA || v.defaultFormSubmitted);
     const shown = expanded ? subset : preview;
@@ -4355,10 +4377,11 @@ function renderTopSearch() {
     const size = v.ballroomSqFt ? `${sqftNumber.format(v.ballroomSqFt)} sq ft` : v.capTag;
     const meta = [area?.tab || area?.label, size, v.googleRating != null ? `Google ★ ${v.googleRating}` : null];
     const { formSubmitted, familyBadge } = effectiveFormStatus(v, store.outreachByVenue[v.id]);
+    const status = effectiveOutreachStatus(v);
     const pills = [
       saved.has(v.id) && "Saved", hidden.has(v.id) && "Hidden", v.ring === "outer" && "Wider Ring",
       formSubmitted && "Submitted", familyBadge && "Aunt Carolita",
-      effectiveOutreachStatus(v) === "ruled_out" && OUTREACH_LABELS.ruled_out
+      (status === "ruled_out" || status === "acknowledged_awaiting_quote") && OUTREACH_LABELS[status]
     ].filter(Boolean);
     return `<div class="top-search-option" id="topSearchOption-${esc(v.id)}" role="option" aria-selected="false" data-search-venue="${esc(v.id)}">
       <div class="top-search-name">${highlightedVenueName(v.name, query.tokens)}</div>
@@ -4651,10 +4674,13 @@ function renderNotesModal(v) {
   notesVenueId = v.id;
   outreachChannelDraft = {};
   document.getElementById("notesModalTitle").textContent = v.name;
-  const bookingStatus = v.jan23Status === "ruled_out" ? venueOutreachLabel("ruled_out", v.jan23StatusReason) : "";
+  const effectiveStatus = effectiveOutreachStatus(v);
+  const bookingStatus = v.jan23Status === "ruled_out" || effectiveStatus === "acknowledged_awaiting_quote"
+    ? venueOutreachLabel(effectiveStatus, v.jan23StatusReason) : "";
   document.getElementById("notesModalSub").textContent = [v.address, v.capTag, v.priceTag, bookingStatus].filter(Boolean).join(" · ");
   const out = store.outreachByVenue[v.id] || emptyOutreach();
-  const status = Object.hasOwn(OUTREACH_LABELS, out.status) ? out.status : "not_contacted";
+  const savedStatus = Object.hasOwn(OUTREACH_LABELS, out.status) ? out.status : "not_contacted";
+  const status = effectiveStatus === "acknowledged_awaiting_quote" ? effectiveStatus : savedStatus;
   const legacyOption = outreachFields.status.querySelector('option[value="reached_out"]');
   if (status === "reached_out") {
     if (!legacyOption) outreachFields.status.add(new Option("📞 Reached Out (Legacy)", "reached_out"));
